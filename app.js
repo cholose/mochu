@@ -85,6 +85,67 @@ function triggerPwaInstall() {
   }
 }
 
+
+// ==================== MENÚ LATERAL Y PORTADA (SPLASH SCREEN) ====================
+function openSidebarDrawer() {
+  const drawer = document.getElementById("sidebar-drawer");
+  const overlay = document.getElementById("sidebar-overlay");
+  if (drawer) drawer.classList.add("open");
+  if (overlay) overlay.classList.add("active");
+  document.body.style.overflow = "hidden";
+}
+
+function closeSidebarDrawer() {
+  const drawer = document.getElementById("sidebar-drawer");
+  const overlay = document.getElementById("sidebar-overlay");
+  if (drawer) drawer.classList.remove("open");
+  if (overlay) overlay.classList.remove("active");
+  document.body.style.overflow = "";
+}
+
+function dismissSplashScreen() {
+  const splash = document.getElementById("splash-screen");
+  if (!splash) return;
+  splash.classList.add("fade-out");
+  setTimeout(() => {
+    splash.style.display = "none";
+    try {
+      if (!localStorage.getItem("bsas_tour_completed")) {
+        openOnboardingTour();
+      }
+    } catch(e) {}
+  }, 450);
+}
+
+function showSplashScreen() {
+  const splash = document.getElementById("splash-screen");
+  if (!splash) return;
+  splash.classList.remove("fade-out");
+  splash.style.display = "flex";
+}
+
+function toggleSafetyLayerFromDrawer() {
+  toggleSafetyLayer();
+  const badge = document.getElementById("drawer-safety-status");
+  if (badge) {
+    badge.textContent = state.safetyVisible ? "ON" : "OFF";
+    badge.classList.toggle("active", state.safetyVisible);
+  }
+}
+
+function toggleRainyFilterFromDrawer() {
+  toggleRainyFilter();
+  const badge = document.getElementById("drawer-rainy-status");
+  if (badge) {
+    badge.textContent = state.isRainyFilterActive ? "ON" : "OFF";
+    badge.classList.toggle("active", state.isRainyFilterActive);
+  }
+}
+
+function selectDrawerLang(lang) {
+  setLanguage(lang);
+}
+
 // Inicialización
 document.addEventListener("DOMContentLoaded", async () => {
   initPwaSupport();
@@ -465,6 +526,33 @@ function updateVipUI() {
       }
     }
     if (passTag) passTag.style.display = "none";
+  }
+
+  
+  const drawerVipActive = document.getElementById("drawer-pass-active");
+  const drawerBtnUnlock = document.getElementById("drawer-btn-unlock-cta");
+  const drawerVipDays = document.getElementById("drawer-vip-days-lbl");
+  const drawerUnlockTitle = document.getElementById("drawer-unlock-title");
+  const drawerUnlockSub = document.getElementById("drawer-unlock-sub");
+
+  if (state.isVip) {
+    if (drawerBtnUnlock) drawerBtnUnlock.style.display = "none";
+    if (drawerVipActive) drawerVipActive.style.display = "flex";
+    if (drawerVipDays) {
+      const daysLeft = (state.pass && state.pass.expires_at) 
+        ? Math.max(1, Math.ceil((state.pass.expires_at - now) / 86400000)) 
+        : 21;
+      drawerVipDays.textContent = `${daysLeft} días disponibles`;
+    }
+  } else {
+    if (drawerVipActive) drawerVipActive.style.display = "none";
+    if (drawerBtnUnlock) {
+      drawerBtnUnlock.style.display = "flex";
+      const isPending = state.pass && state.pass.status === "pending_payment";
+      const priceUsd = (typeof APP_DATA !== "undefined" && APP_DATA.config && APP_DATA.config.passPriceUsd) ? APP_DATA.config.passPriceUsd : 10;
+      if (drawerUnlockTitle) drawerUnlockTitle.textContent = isPending ? "⏳ Pase Pendiente" : "Activar Guía VIP";
+      if (drawerUnlockSub) drawerUnlockSub.textContent = isPending ? "Verificación en proceso" : `US$ ${priceUsd} • Tips secretos & Uber`;
+    }
   }
 
   renderTangoList();
@@ -1316,6 +1404,9 @@ function setLanguage(lang) {
   state.currentLang = lang;
   localStorage.setItem("bsas_lang", lang);
 
+    document.querySelectorAll(".drawer-lang-opt").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.lang === lang);
+  });
   document.querySelectorAll(".lang-btn").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.lang === lang);
   });

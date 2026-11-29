@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
   <!-- App Styles -->
-  <link rel="stylesheet" href="style.css?v=20261126_03">
+  <link rel="stylesheet" href="style.css?v=20261129_01">
   <style>
     .activation-overlay {
       position: fixed;
@@ -84,6 +84,174 @@
   </style>
 </head>
 <body>
+
+  <!-- PANTALLA DE INICIO / SPLASH SCREEN (FOTO DEL OBELISCO) -->
+  <div id="splash-screen" class="splash-screen">
+    <div class="splash-bg-layer" style="background-image: url('splash-bg.jpg');"></div>
+    <div class="splash-gradient-layer"></div>
+    <div class="splash-container">
+      <div class="splash-badge-pill">
+        <span class="splash-flag">🇦🇷</span>
+        <span class="splash-badge-text">BUENOS AIRES • GUÍA LOCAL</span>
+      </div>
+      
+      <h1 class="splash-brand-title">BsAs Local Guide</h1>
+      
+      <p class="splash-tagline">
+        Parrillas, Tango & Joyas Ocultas con recomendaciones directas de mozos porteños.
+      </p>
+
+      <div id="splash-waiter-banner" class="splash-waiter-card" style="display:none;">
+        <span class="splash-waiter-icon">👨‍🍳</span>
+        <span>Atendido por: <strong id="splash-waiter-name">Isaias</strong></span>
+      </div>
+
+      <button type="button" class="splash-btn-start" onclick="dismissSplashScreen()">
+        <span>Explorar Buenos Aires</span>
+        <span class="splash-arrow">➔</span>
+      </button>
+
+      <div class="splash-tap-hint" onclick="dismissSplashScreen()">
+        Tocá en cualquier lugar para comenzar
+      </div>
+    </div>
+  </div>
+
+  <!-- BACKDROP OVERLAY DEL MENÚ LATERAL -->
+  <div id="sidebar-overlay" class="sidebar-overlay" onclick="closeSidebarDrawer()"></div>
+
+  <!-- MENÚ LATERAL DESPLEGABLE (DRAWER ESTILO CHATGPT) -->
+  <aside id="sidebar-drawer" class="sidebar-drawer" aria-label="Menú principal">
+    <!-- Header del Menú -->
+    <div class="sidebar-drawer-header">
+      <div class="sidebar-user-area">
+        <div class="sidebar-avatar">📍</div>
+        <div class="sidebar-info">
+          <div class="sidebar-title">BsAs Local Guide</div>
+          <div class="sidebar-subtitle">Tu guía en tiempo real</div>
+        </div>
+      </div>
+      <button type="button" class="btn-sidebar-close" onclick="closeSidebarDrawer()" aria-label="Cerrar menú">✕</button>
+    </div>
+
+    <!-- Mozo Asignado Banner -->
+    <div id="drawer-waiter-badge" class="drawer-waiter-row" style="display:none;">
+      <span class="drawer-waiter-ico">👨‍🍳</span>
+      <div>
+        <div style="font-size:0.7rem; color:#94a3b8; text-transform:uppercase; letter-spacing:0.5px;">Atendido por tu mozo:</div>
+        <div style="font-size:0.92rem; font-weight:800; color:#38bdf8;" id="drawer-waiter-name-val">Isaias</div>
+      </div>
+    </div>
+
+    <!-- Tarjeta VIP / Desbloqueo -->
+    <div class="drawer-vip-box">
+      <div id="drawer-pass-active" class="drawer-vip-pill active" style="display:none;">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span>⭐</span>
+          <strong>Pase VIP Activo</strong>
+        </div>
+        <span id="drawer-vip-days-lbl" style="font-size:0.75rem; color:#86efac;">21 días disponibles</span>
+      </div>
+      <button type="button" id="drawer-btn-unlock-cta" class="drawer-vip-pill cta" onclick="openUnlockModal(); closeSidebarDrawer();">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span>⭐</span>
+          <strong id="drawer-unlock-title">Activar Guía VIP</strong>
+        </div>
+        <span id="drawer-unlock-sub" style="font-size:0.75rem; color:#fbbf24;">US$ 10 • Tips secretos & Uber</span>
+      </button>
+    </div>
+
+    <!-- Lista de Navegación y Herramientas -->
+    <div class="sidebar-menu-body">
+      <div class="sidebar-section-label">SERVICIOS & HERRAMIENTAS</div>
+
+      <button type="button" class="sidebar-item" onclick="openTipCalculator(); closeSidebarDrawer();">
+        <span class="sidebar-item-icon">💵</span>
+        <div class="sidebar-item-content">
+          <div class="sidebar-item-title">Propina & Divisas</div>
+          <div class="sidebar-item-sub">Calculadora en vivo pesos, USD, EUR, R$</div>
+        </div>
+        <span class="sidebar-item-chevron">›</span>
+      </button>
+
+      <button type="button" class="sidebar-item" onclick="openOnboardingTour(); closeSidebarDrawer();">
+        <span class="sidebar-item-icon">👋</span>
+        <div class="sidebar-item-content">
+          <div class="sidebar-item-title">¿Primera vez en la app?</div>
+          <div class="sidebar-item-sub">Tour guiado paso a paso</div>
+        </div>
+        <span class="sidebar-item-chevron">›</span>
+      </button>
+
+      <button type="button" class="sidebar-item" onclick="openRecommendModal(); closeSidebarDrawer();">
+        <span class="sidebar-item-icon">💡</span>
+        <div class="sidebar-item-content">
+          <div class="sidebar-item-title">Recomendar un Lugar</div>
+          <div class="sidebar-item-sub">Añadir bodegón, café o show nuevo</div>
+        </div>
+        <span class="sidebar-item-chevron">›</span>
+      </button>
+
+      <div class="sidebar-section-label">CAPAS DEL MAPA</div>
+
+      <button type="button" class="sidebar-item" onclick="toggleSafetyLayerFromDrawer();">
+        <span class="sidebar-item-icon">🛡️</span>
+        <div class="sidebar-item-content">
+          <div class="sidebar-item-title">Zonas Seguras Porteñas</div>
+          <div class="sidebar-item-sub">Áreas recomendadas para turistas</div>
+        </div>
+        <span id="drawer-safety-status" class="sidebar-toggle-badge active">ON</span>
+      </button>
+
+      <button type="button" class="sidebar-item" onclick="toggleRainyFilterFromDrawer();">
+        <span class="sidebar-item-icon">🌧️</span>
+        <div class="sidebar-item-content">
+          <div class="sidebar-item-title">Modo Día de Lluvia</div>
+          <div class="sidebar-item-sub">Filtrar solo actividades bajo techo</div>
+        </div>
+        <span id="drawer-rainy-status" class="sidebar-toggle-badge">OFF</span>
+      </button>
+
+      <div class="sidebar-section-label">PREFERENCIAS & APP</div>
+
+      <div class="sidebar-item-static">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+          <span class="sidebar-item-icon">🌐</span>
+          <span class="sidebar-item-title">Idioma de la Guía</span>
+        </div>
+        <div class="drawer-lang-selector">
+          <button type="button" class="drawer-lang-opt active" data-lang="es" onclick="selectDrawerLang('es')">🇪🇸 Español</button>
+          <button type="button" class="drawer-lang-opt" data-lang="en" onclick="selectDrawerLang('en')">🇺🇸 English</button>
+          <button type="button" class="drawer-lang-opt" data-lang="pt" onclick="selectDrawerLang('pt')">🇧🇷 Português</button>
+        </div>
+      </div>
+
+      <button type="button" class="sidebar-item" id="drawer-pwa-install-btn" onclick="triggerPwaInstall(); closeSidebarDrawer();">
+        <span class="sidebar-item-icon">📲</span>
+        <div class="sidebar-item-content">
+          <div class="sidebar-item-title">Instalar App en el Celular</div>
+          <div class="sidebar-item-sub">Acceso directo como app nativa</div>
+        </div>
+        <span class="sidebar-item-chevron">›</span>
+      </button>
+
+      <button type="button" class="sidebar-item" onclick="showSplashScreen(); closeSidebarDrawer();">
+        <span class="sidebar-item-icon">📸</span>
+        <div class="sidebar-item-content">
+          <div class="sidebar-item-title">Ver Portada de Inicio</div>
+          <div class="sidebar-item-sub">Foto postal del Obelisco al atardecer</div>
+        </div>
+        <span class="sidebar-item-chevron">›</span>
+      </button>
+    </div>
+
+    <!-- Footer del Menú -->
+    <div class="sidebar-footer">
+      <div style="font-weight:700; color:#e2e8f0; font-size:0.75rem;">Mochu • BsAs Local Guide</div>
+      <div style="font-size:0.7rem; color:#64748b; margin-top:2px;">Hecho con ❤️ en Buenos Aires • v2.4</div>
+    </div>
+  </aside>
+
 
   <!-- MODAL DE DESBLOQUEO VIP (BILLETERAS MÓVILES APPLE PAY / GOOGLE PAY / PAYPAL) -->
   <div class="activation-overlay" id="unlock-modal" style="display:none;">
@@ -421,22 +589,34 @@
   <!-- Header Compacto (Máximo Espacio para el Mapa) -->
   <header class="app-header">
     <div class="header-top-row">
-      <div class="brand-section">
-        <h1 id="lbl-title">📍 BsAs Local Guide</h1>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button type="button" id="btn-open-sidebar" class="btn-hamburger" onclick="openSidebarDrawer()" aria-label="Abrir menú">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div class="brand-section">
+          <h1 id="lbl-title">📍 BsAs Local Guide</h1>
+        </div>
       </div>
-      <div class="lang-switch">
-        <button class="lang-btn active" data-lang="es">🇪🇸</button>
-        <button class="lang-btn" data-lang="en">🇺🇸</button>
-        <button class="lang-btn" data-lang="pt">🇧🇷</button>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <div id="waiter-tag" class="waiter-badge" style="display:none;"></div>
+        <div id="pass-tag" class="vip-active-pill" style="display:none;"></div>
+        <button id="btn-header-unlock" class="btn-unlock-pill" onclick="openUnlockModal()">⭐ Activar (US$ 10)</button>
+        <div class="lang-switch">
+          <button class="lang-btn active" data-lang="es">🇪🇸</button>
+          <button class="lang-btn" data-lang="en">🇺🇸</button>
+          <button class="lang-btn" data-lang="pt">🇧🇷</button>
+        </div>
       </div>
     </div>
-    <div class="header-badges-row">
-      <div id="waiter-tag" class="waiter-badge" style="display:none;"></div>
-      <div id="pass-tag" class="vip-active-pill" style="display:none;"></div>
-      <button id="btn-header-unlock" class="btn-unlock-pill" onclick="openUnlockModal()">⭐ Activar Guía (US$ 10)</button>
-      <button id="btn-header-calc" class="btn-calc-pill" onclick="openTipCalculator()"><span>💵</span> <span id="lbl-btn-calc">Propina & Divisas</span></button>
-      <button id="btn-header-tour" class="btn-tour-pill" onclick="openOnboardingTour()">👋 <span id="lbl-btn-tour">¿Primera vez?</span></button>
-      <button id="btn-install-pwa" class="btn-install-pill" onclick="triggerPwaInstall()" style="display:none;">📲 <span id="lbl-btn-install">Instalar App</span></button>
+    <!-- Elementos preservados para compatibilidad funcional con scripts existentes -->
+    <div class="header-badges-row" style="display:none;">
+      <button id="btn-header-calc" onclick="openTipCalculator()"></button>
+      <button id="btn-header-tour" onclick="openOnboardingTour()"></button>
+      <button id="btn-install-pwa" onclick="triggerPwaInstall()"></button>
     </div>
   </header>
 

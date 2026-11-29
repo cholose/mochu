@@ -1,9 +1,10 @@
 // Service Worker para BsAs Local Guide (PWA)
-const CACHE_NAME = 'bsas-guide-v20261126_03';
+const CACHE_NAME = 'bsas-guide-v20261129_01';
 
 const PRECACHE_ASSETS = [
   './',
   './index.html',
+  './splash-bg.jpg',
   './style.css',
   './data.js',
   './app.js',
