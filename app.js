@@ -103,6 +103,10 @@ function closeSidebarDrawer() {
   document.body.style.overflow = "";
 }
 
+function handleSplashClick(e) {
+  dismissSplashScreen();
+}
+
 function dismissSplashScreen() {
   const splash = document.getElementById("splash-screen");
   if (!splash) return;

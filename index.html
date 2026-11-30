@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
   <!-- App Styles -->
-  <link rel="stylesheet" href="style.css?v=20261129_01">
+  <link rel="stylesheet" href="style.css?v=20261129_02">
   <style>
     .activation-overlay {
       position: fixed;
@@ -85,36 +85,46 @@
 </head>
 <body>
 
-  <!-- PANTALLA DE INICIO / SPLASH SCREEN (FOTO DEL OBELISCO) -->
-  <div id="splash-screen" class="splash-screen">
-    <div class="splash-bg-layer" style="background-image: url('splash-bg.jpg');"></div>
-    <div class="splash-gradient-layer"></div>
-    <div class="splash-container">
-      <div class="splash-badge-pill">
-        <span class="splash-flag">🇦🇷</span>
-        <span class="splash-badge-text">BUENOS AIRES • GUÍA LOCAL</span>
-      </div>
-      
-      <h1 class="splash-brand-title">BsAs Local Guide</h1>
-      
-      <p class="splash-tagline">
-        Parrillas, Tango & Joyas Ocultas con recomendaciones directas de mozos porteños.
-      </p>
+  <!-- PANTALLA DE INICIO / SPLASH SCREEN (FOTO DEL OBELISCO ADAPTADA A CELULAR) -->
+  <div id="splash-screen" class="splash-screen" onclick="handleSplashClick(event)">
+    <!-- Capa de fondo ambiental con desenfoque suave de los colores del atardecer -->
+    <div class="splash-ambient-bg" style="background-image: url('splash-bg.jpg');"></div>
+    <div class="splash-ambient-dim"></div>
 
-      <div id="splash-waiter-banner" class="splash-waiter-card" style="display:none;">
-        <span class="splash-waiter-icon">👨‍🍳</span>
-        <span>Atendido por: <strong id="splash-waiter-name">Isaias</strong></span>
+    <div class="splash-card-container">
+      <!-- Tarjeta Postal: Muestra la foto completa del Obelisco sin recortes en celulares -->
+      <div class="splash-photo-frame">
+        <img src="splash-bg.jpg" alt="Buenos Aires Obelisco y 9 de Julio" class="splash-img-responsive">
+        <div class="splash-badge-overlay">
+          <span class="splash-flag">🇦🇷</span>
+          <span class="splash-badge-txt">BUENOS AIRES • GUÍA LOCAL</span>
+        </div>
       </div>
 
-      <button type="button" class="splash-btn-start" onclick="dismissSplashScreen()">
-        <span>Explorar Buenos Aires</span>
-        <span class="splash-arrow">➔</span>
-      </button>
+      <!-- Contenido de bienvenida -->
+      <div class="splash-text-block">
+        <h1 class="splash-brand-title">BsAs Local Guide</h1>
+        
+        <p class="splash-tagline">
+          Parrillas, Tango & Joyas Ocultas con recomendaciones directas de mozos porteños.
+        </p>
 
-      <div class="splash-tap-hint" onclick="dismissSplashScreen()">
-        Tocá en cualquier lugar para comenzar
+        <div id="splash-waiter-banner" class="splash-waiter-card" style="display:none;">
+          <span class="splash-waiter-icon">👨‍🍳</span>
+          <span>Atendido por: <strong id="splash-waiter-name">Isaias</strong></span>
+        </div>
+
+        <button type="button" class="splash-btn-start" onclick="event.stopPropagation(); dismissSplashScreen();">
+          <span>Explorar Buenos Aires</span>
+          <span class="splash-arrow">➔</span>
+        </button>
+
+        <div class="splash-tap-hint">
+          Tocá en cualquier lugar para comenzar
+        </div>
       </div>
     </div>
+  </div>
   </div>
 
   <!-- BACKDROP OVERLAY DEL MENÚ LATERAL -->
