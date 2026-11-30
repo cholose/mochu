@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
   <!-- App Styles -->
-  <link rel="stylesheet" href="style.css?v=20261129_08">
+  <link rel="stylesheet" href="style.css?v=20261130_02">
   <style>
     .activation-overlay {
       position: fixed;
@@ -704,8 +704,19 @@
       </div>
     </div>
 
-    <div id="map"></div>
+        <div id="map"></div>
     <button id="btn-locate" class="locate-btn" title="Mi ubicación">📍</button>
+
+    <!-- BARRA FLOTANTE MOCHU AI (COPILOTO DISCRETO - ESTILO APPLE/BARCELONA GUIDE) -->
+    <div class="mochu-floating-pill-bar" id="mochu-floating-pill-bar" onclick="openMochuAiAssistant()">
+      <button type="button" class="pill-mic-btn" onclick="event.stopPropagation(); toggleMochuVoiceRecognition();" title="Hablar con Mochu">🎙️</button>
+      <div class="pill-orb-badge">✨</div>
+      <div class="pill-text-area">
+        <span class="pill-headline">Mochu Copilot</span>
+        <span class="pill-subline">"Llevame a Don Julio", "Parrillas", "Modo lluvia"...</span>
+      </div>
+      <div class="pill-action-arrow">💬</div>
+    </div>
   </main>
 
   <!-- TAB: EVENTOS & AGENDAS EN VIVO -->
@@ -969,8 +980,8 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="data.js?v=20261129_08"></script>
-  <script src="app.js?v=20261129_08"></script>
+  <script src="data.js?v=20261130_02"></script>
+  <script src="app.js?v=20261130_02"></script>
 
   <!-- MODAL / ASISTENTE MOCHU AI (JARVIS TURÍSTICO EN VIVO) -->
   <div class="modal-overlay" id="mochu-ai-modal" style="display:none;">
@@ -1018,37 +1029,6 @@
         <input type="text" id="ai-user-input" class="ai-input" placeholder="Escribí o hablá con Mochu..." onkeydown="if(event.key==='Enter') sendMochuAiMessage()">
         <button type="button" id="btn-ai-voice" class="btn-ai-mic" onclick="toggleMochuVoiceRecognition()" title="Hablar por micrófono con Mochu">🎙️</button>
         <button type="button" class="btn-ai-send" onclick="sendMochuAiMessage()" title="Enviar mensaje">➔</button>
-      </div>
-    </div>
-  </div>
-        <button type="button" class="btn-ai-close" onclick="closeMochuAiAssistant()">✕</button>
-      </div>
-
-      <!-- Historial de Conversación -->
-      <div class="ai-chat-body" id="ai-chat-body">
-        <div class="ai-msg bot">
-          <div class="ai-avatar">🤖</div>
-          <div class="ai-bubble">
-            ¡Hola! 👋 Soy <strong>Mochu</strong>, tu asistente de viaje en Buenos Aires.<br><br>
-            ¿Qué tenés ganas de hacer o comer hoy? Te recomiendo los mejores bodegones, espectáculos de tango con descuento o te organizo el día según dónde estés.
-          </div>
-        </div>
-      </div>
-
-      <!-- Sugerencias Rápidas -->
-      <div class="ai-quick-prompts" id="ai-quick-prompts">
-        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('¿Cuál es la mejor parrilla cerca de mí?')">🥩 Mejor parrilla cerca</button>
-        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('Quiero ver un show de tango hoy')">💃 Show de Tango</button>
-        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('Organizame la tarde en Buenos Aires')">🗺️ Organizame la tarde</button>
-        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('¿Qué lugares bajo techo me recomendás si llueve?')">🌧️ Si llueve</button>
-        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('¿Qué café histórico con medialunas me recomendás?')">☕ Café histórico</button>
-      </div>
-
-      <!-- Barra de Input con Reconocimiento de Voz -->
-      <div class="ai-input-bar">
-        <input type="text" id="ai-user-input" class="ai-input" placeholder="Preguntale a Mochu..." onkeydown="if(event.key==='Enter') sendMochuAiMessage()">
-        <button type="button" id="btn-ai-voice" class="btn-ai-mic" onclick="toggleMochuVoiceRecognition()" title="Hablar con Mochu">🎙️</button>
-        <button type="button" class="btn-ai-send" onclick="sendMochuAiMessage()">➔</button>
       </div>
     </div>
   </div>
