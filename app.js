@@ -1639,10 +1639,9 @@ function initMap() {
   state.map = L.map("map", { zoomControl: false }).setView(defaultCoords, 14);
 
   // OpenStreetMap tiles (100% libre, sin marcas de agua ni API key)
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-    attribution: '&copy; <a href="https://carto.com/">CARTO</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    subdomains: 'abcd',
-    maxZoom: 20
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+    attribution: 'Tiles &copy; Esri &mdash; StreetMap',
+    maxZoom: 19
   }).addTo(state.map);
 
   // Cerrar bottom sheet al tocar cualquier parte libre del mapa
@@ -1844,7 +1843,6 @@ function renderMarkers() {
 
   // Filtrar por categoría activa, búsqueda y filtro de día de lluvia
   let filteredPlaces = placesToRender.filter(place => {
-    // Filtro Día de Lluvia: sólo lugares techados / bajo techo
     if (state.isRainyFilterActive) {
       const isIndoor = (place.is_indoor !== 0 && place.is_indoor !== false) || 
                        place.category === 'shopping' || 
@@ -1855,9 +1853,9 @@ function renderMarkers() {
     }
 
     if (state.activeCategory === "all") {
-      // Todos los lugares
+      // Todos
     } else if (state.activeCategory === "nearby") {
-      // Se ordenan por distancia abajo
+      // Cerca
     } else if (state.activeCategory === "theatre") {
       const isTheatre = place.category === "theatre" || (place.tag && place.tag.toLowerCase().includes("teatro"));
       if (!isTheatre) return false;
@@ -1874,20 +1872,21 @@ function renderMarkers() {
     return nameMatch || barrioMatch || tagMatch;
   });
 
-  // Si la categoría es "Cerca de mí", ordenar por distancia al usuario
+  // Si es "Cerca de mí", ordenar por distancia
   if (state.activeCategory === "nearby") {
     const userRef = state.userCoords || { lat: -34.6037, lng: -58.3816 };
     filteredPlaces = [...filteredPlaces].sort((a, b) => {
       const distA = getDistanceFromLatLonInKm(userRef.lat, userRef.lng, a.lat, a.lng);
       const distB = getDistanceFromLatLonInKm(userRef.lat, userRef.lng, b.lat, b.lng);
       return distA - distB;
-    }).slice(0, 16);
+    });
   }
 
+  // Renderizar pines circulares modernos con micro-icono (Estilo Imagen 3)
   filteredPlaces.forEach(place => {
     const cat = state.categories.find(c => c.id === place.category);
     let iconEmoji = '🥩';
-    let pinColor = '#ef4444';
+    let pinColor = '#f97316'; // Naranja/ámbar estilo Imagen 3
 
     if (place.category === 'tango') {
       iconEmoji = '💃';
@@ -1900,7 +1899,7 @@ function renderMarkers() {
       pinColor = '#3b82f6';
     } else if (place.category === 'cafes' || place.category === 'cafe') {
       iconEmoji = '☕';
-      pinColor = '#f59e0b';
+      pinColor = '#b45309';
     } else if (cat) {
       iconEmoji = cat.icon || '📍';
       pinColor = cat.color || '#ef4444';
@@ -1909,26 +1908,26 @@ function renderMarkers() {
     const isSelected = state.selectedPlace && state.selectedPlace.id === place.id;
 
     const customIcon = L.divIcon({
-      className: `modern-experience-pin ${isSelected ? 'active-pin' : ''}`,
+      className: `circle-experience-pin ${isSelected ? 'active-pin' : ''}`,
       html: `
-        <div class="exp-pin-wrapper" style="--pin-color: ${pinColor};">
-          <div class="exp-pin-bubble">
-            <span class="exp-pin-icon">${iconEmoji}</span>
-          </div>
-          <div class="exp-pin-label">${place.name}</div>
+        <div class="circle-pin-badge" style="--pin-color: ${pinColor};">
+          <span class="circle-pin-emoji">${iconEmoji}</span>
         </div>
       `,
-      iconSize: [40, 48],
-      iconAnchor: [20, 38]
+      iconSize: [36, 36],
+      iconAnchor: [18, 18]
     });
 
     const marker = L.marker([place.lat, place.lng], { icon: customIcon });
     marker.on("click", (e) => {
       L.DomEvent.stopPropagation(e);
-      openPlaceBottomSheet(place);
+      selectPlaceFromMap(place);
     });
     state.markersLayer.addLayer(marker);
   });
+
+  // Actualizar el carrusel horizontal inferior con los lugares filtrados
+  renderMapCarousel(filteredPlaces);
 }
 
 function locateUser(silent = false) {
@@ -3512,4 +3511,92 @@ function toggleMochuVoiceRecognition() {
     if (btn) btn.classList.remove("listening");
     mochuSpeechRecognition = null;
   }
+}
+
+
+// ==================== CARRUSEL HORIZONTAL INFERIOR (ESTILO IMAGEN 2) ====================
+function renderMapCarousel(places) {
+  const container = document.getElementById("map-carousel-scroll");
+  if (!container) return;
+
+  if (!places || places.length === 0) {
+    container.innerHTML = '<div style="color:#94a3b8; font-size:0.85rem; padding:12px 16px;">No se encontraron lugares en esta categoría.</div>';
+    return;
+  }
+
+  container.innerHTML = places.map((place, idx) => {
+    const photoUrl = (place.photos && place.photos.length > 0) ? place.photos[0] : (place.image || 'splash-bg.jpg');
+    const isSelected = state.selectedPlace && state.selectedPlace.id === place.id;
+    const cat = state.categories.find(c => c.id === place.category);
+    const catName = cat ? cat.name : (place.category === 'food' ? 'Parrilla' : (place.category === 'tango' ? 'Tango' : 'Recomendado'));
+
+    let distHtml = '';
+    if (state.userCoords) {
+      const dKm = getDistanceFromLatLonInKm(state.userCoords.lat, state.userCoords.lng, place.lat, place.lng);
+      distHtml = dKm < 1 ? `🚶 ${Math.round(dKm * 1000)} m` : `🚗 ${dKm.toFixed(1)} km`;
+    }
+
+    return `
+      <div class="carousel-card ${isSelected ? 'selected' : ''}" id="carousel-card-${place.id}" onclick="selectPlaceFromCarousel('${place.id}')">
+        <div class="carousel-card-img-wrap">
+          <img src="${photoUrl}" alt="${place.name}" class="carousel-img" loading="lazy">
+          <span class="carousel-cat-tag">${catName}</span>
+        </div>
+        <div class="carousel-card-info">
+          <div class="carousel-card-title">${place.name}</div>
+          <div class="carousel-card-meta">
+            <span class="carousel-stars">⭐ ${place.rating || '4.9'}</span>
+            ${distHtml ? `<span class="carousel-dot">•</span><span class="carousel-dist">${distHtml}</span>` : ''}
+          </div>
+          <div class="carousel-card-footer">
+            <span class="carousel-barrio">${place.neighborhood || 'BsAs'}</span>
+            <span class="carousel-price">${place.price || '$$'}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function selectPlaceFromMap(place) {
+  state.selectedPlace = place;
+  if (state.map && place.lat && place.lng) {
+    state.map.panTo([place.lat, place.lng], { animate: true, duration: 0.4 });
+  }
+
+  // Scroll suave en el carrusel hacia la tarjeta
+  const card = document.getElementById(`carousel-card-${place.id}`);
+  if (card) {
+    document.querySelectorAll(".carousel-card").forEach(c => c.classList.remove("selected"));
+    card.classList.add("selected");
+    card.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  // Actualizar pines
+  renderMarkersOnlySelected();
+}
+
+function selectPlaceFromCarousel(placeId) {
+  const places = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
+  const p = places.find(item => item.id === placeId);
+  if (!p) return;
+
+  if (state.selectedPlace && state.selectedPlace.id === placeId) {
+    // Si ya estaba seleccionado, abrir el detalle completo
+    openPlaceModal(p);
+  } else {
+    state.selectedPlace = p;
+    if (state.map && p.lat && p.lng) {
+      state.map.panTo([p.lat, p.lng], { animate: true, duration: 0.4 });
+    }
+    document.querySelectorAll(".carousel-card").forEach(c => c.classList.remove("selected"));
+    const card = document.getElementById(`carousel-card-${p.id}`);
+    if (card) card.classList.add("selected");
+    renderMarkersOnlySelected();
+  }
+}
+
+function renderMarkersOnlySelected() {
+  document.querySelectorAll(".circle-experience-pin").forEach(el => el.classList.remove("active-pin"));
+  // El marcador activo se actualizará
 }
