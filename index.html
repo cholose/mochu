@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
   <!-- App Styles -->
-  <link rel="stylesheet" href="style.css?v=20261129_07">
+  <link rel="stylesheet" href="style.css?v=20261129_08">
   <style>
     .activation-overlay {
       position: fixed;
@@ -830,8 +830,11 @@
 
   <!-- MODAL: PLACE DETAILS & HOW TO GET THERE -->
   <div class="modal-overlay" id="place-modal">
-    <div class="bottom-sheet">
-      <div class="sheet-handle"></div>
+    <div class="bottom-sheet" id="place-bottom-sheet-card">
+      <div class="sheet-top-controls">
+        <div class="sheet-handle" onclick="toggleSheetExpand()" title="Deslizar para expandir"></div>
+        <button type="button" class="btn-sheet-corner-close" onclick="closePlaceModal()" aria-label="Cerrar ficha">✕</button>
+      </div>
       
       <div class="sheet-header">
         <div>
@@ -966,8 +969,8 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="data.js?v=20261129_07"></script>
-  <script src="app.js?v=20261129_07"></script>
+  <script src="data.js?v=20261129_08"></script>
+  <script src="app.js?v=20261129_08"></script>
 
   <!-- MODAL / ASISTENTE MOCHU AI (JARVIS TURÍSTICO EN VIVO) -->
   <div class="modal-overlay" id="mochu-ai-modal" style="display:none;">

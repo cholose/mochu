@@ -1650,6 +1650,7 @@ function initMap() {
       return;
     }
     closePlaceBottomSheet();
+    closePlaceModal();
   });
 
   L.control.zoom({ position: "topright" }).addTo(state.map);
@@ -2118,7 +2119,40 @@ function openPlaceModal(place) {
   updateModalContent(place);
   closeReviewForm();
   loadPlaceReviews(place.id);
-  document.getElementById("place-modal").classList.add("active");
+
+  // Centrar el mapa con un offset vertical para que el pin se vea en la MITAD SUPERIOR del mapa (no tapado por la tarjeta)
+  if (state.map && place.lat && place.lng) {
+    try {
+      const targetZoom = Math.max(state.map.getZoom(), 15);
+      const targetPoint = state.map.project([place.lat, place.lng], targetZoom).subtract([0, 110]);
+      const targetLatLng = state.map.unproject(targetPoint, targetZoom);
+      state.map.setView(targetLatLng, targetZoom, { animate: true, duration: 0.4 });
+    } catch(e) {
+      state.map.panTo([place.lat, place.lng], { animate: true });
+    }
+  }
+
+  const modal = document.getElementById("place-modal");
+  if (modal) {
+    modal.classList.add("active");
+    const sheet = document.getElementById("place-bottom-sheet-card");
+    if (sheet) sheet.classList.remove("expanded");
+  }
+}
+
+function closePlaceModal() {
+  const modal = document.getElementById("place-modal");
+  if (modal) modal.classList.remove("active");
+  const sheet = document.getElementById("place-bottom-sheet-card");
+  if (sheet) sheet.classList.remove("expanded");
+  state.selectedPlace = null;
+}
+
+function toggleSheetExpand() {
+  const sheet = document.getElementById("place-bottom-sheet-card");
+  if (sheet) {
+    sheet.classList.toggle("expanded");
+  }
 }
 
 function updateModalContent(place) {
