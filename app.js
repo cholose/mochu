@@ -1921,7 +1921,10 @@ function renderMarkers() {
     const marker = L.marker([place.lat, place.lng], { icon: customIcon });
     marker.on("click", (e) => {
       L.DomEvent.stopPropagation(e);
-      selectPlaceFromMap(place);
+      if (state.map && place.lat && place.lng) {
+        state.map.panTo([place.lat, place.lng], { animate: true, duration: 0.35 });
+      }
+      openPlaceModal(place);
     });
     state.markersLayer.addLayer(marker);
   });
@@ -1929,6 +1932,61 @@ function renderMarkers() {
   // Actualizar el carrusel horizontal inferior con los lugares filtrados
   renderMapCarousel(filteredPlaces);
 }
+
+// ==================== CARRUSEL DE EXPERIENCIAS INFERIOR (ESTILO IMAGEN 2) ====================
+function renderMapCarousel(places) {
+  const container = document.getElementById("map-carousel-scroll");
+  if (!container) return;
+
+  if (!places || places.length === 0) {
+    container.innerHTML = '<div style="color:#94a3b8; font-size:0.85rem; padding:12px 16px;">No se encontraron lugares en esta categoría.</div>';
+    return;
+  }
+
+  container.innerHTML = places.map(place => {
+    const photoUrl = (place.photos && place.photos.length > 0) ? place.photos[0] : (place.image || 'splash-bg.jpg');
+    const isSelected = state.selectedPlace && state.selectedPlace.id === place.id;
+    const cat = state.categories.find(c => c.id === place.category);
+    const catName = cat ? cat.name : (place.category === 'food' ? 'Parrilla' : (place.category === 'tango' ? 'Tango' : 'Recomendado'));
+
+    let distHtml = '';
+    if (state.userCoords) {
+      const dKm = getDistanceFromLatLonInKm(state.userCoords.lat, state.userCoords.lng, place.lat, place.lng);
+      distHtml = dKm < 1 ? `🚶 ${Math.round(dKm * 1000)} m` : `🚗 ${dKm.toFixed(1)} km`;
+    }
+
+    return `
+      <div class="carousel-card ${isSelected ? 'selected' : ''}" id="carousel-card-${place.id}" onclick="selectPlaceFromCarousel('${place.id}')">
+        <div class="carousel-card-img-wrap">
+          <img src="${photoUrl}" alt="${place.name}" class="carousel-img" loading="lazy">
+          <span class="carousel-cat-tag">${catName}</span>
+        </div>
+        <div class="carousel-card-info">
+          <div class="carousel-card-title">${place.name}</div>
+          <div class="carousel-card-meta">
+            <span class="carousel-stars">⭐ ${place.rating || '4.9'}</span>
+            ${distHtml ? `<span class="carousel-dot">•</span><span class="carousel-dist">${distHtml}</span>` : ''}
+          </div>
+          <div class="carousel-card-footer">
+            <span class="carousel-barrio">${place.neighborhood || 'BsAs'}</span>
+            <span class="carousel-price">${place.price || '$'}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function selectPlaceFromCarousel(placeId) {
+  const places = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
+  const p = places.find(item => item.id === placeId);
+  if (!p) return;
+  if (state.map && p.lat && p.lng) {
+    state.map.panTo([p.lat, p.lng], { animate: true, duration: 0.35 });
+  }
+  openPlaceModal(p);
+}
+
 
 function locateUser(silent = false) {
   if (!navigator.geolocation) {
