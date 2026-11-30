@@ -3313,6 +3313,63 @@ function clearMapSearch() {
 
 // ==================== ASISTENTE TURÍSTICO INTELIGENTE MOCHU AI (JARVIS) ====================
 let mochuSpeechRecognition = null;
+let mochuTtsEnabled = true;
+
+function toggleMochuTts() {
+  mochuTtsEnabled = !mochuTtsEnabled;
+  const btn = document.getElementById("btn-ai-tts-toggle");
+  if (btn) {
+    btn.classList.toggle("active", mochuTtsEnabled);
+    btn.textContent = mochuTtsEnabled ? "🔊" : "🔇";
+  }
+  if (!mochuTtsEnabled && window.speechSynthesis) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+function speakMochuResponse(text) {
+  if (!mochuTtsEnabled || !window.speechSynthesis) return;
+
+  // Limpiar HTML para pronunciar texto limpio
+  const cleanText = text.replace(/<[^>]*>?/gm, ' ')
+                        .replace(/•/g, ', ')
+                        .replace(/⭐/g, 'estrellas')
+                        .replace(/🥩|💃|🎭|🛍️|☕|🍷|🍕|🇦🇷|👋/g, '')
+                        .replace(/\s+/g, ' ')
+                        .trim();
+
+  try {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    
+    // Seleccionar voz acorde al idioma
+    const lang = state.currentLang === 'en' ? 'en-US' : (state.currentLang === 'pt' ? 'pt-BR' : 'es-AR');
+    utterance.lang = lang;
+    utterance.rate = 1.05;
+    utterance.pitch = 1.0;
+
+    const orb = document.getElementById("ai-orb-visualizer");
+    utterance.onstart = () => {
+      if (orb) orb.classList.add("speaking");
+      const status = document.getElementById("ai-status-text");
+      if (status) status.textContent = "Mochu está hablando...";
+    };
+
+    utterance.onend = () => {
+      if (orb) orb.classList.remove("speaking");
+      const status = document.getElementById("ai-status-text");
+      if (status) status.textContent = "Asistente activo • Habla y escucha";
+    };
+
+    utterance.onerror = () => {
+      if (orb) orb.classList.remove("speaking");
+    };
+
+    window.speechSynthesis.speak(utterance);
+  } catch(e) {
+    console.warn("Aviso TTS:", e);
+  }
+}
 
 function openMochuAiAssistant() {
   const modal = document.getElementById("mochu-ai-modal");
@@ -3329,6 +3386,9 @@ function closeMochuAiAssistant() {
   if (mochuSpeechRecognition) {
     try { mochuSpeechRecognition.stop(); } catch(e){}
   }
+  if (window.speechSynthesis) {
+    window.speechSynthesis.cancel();
+  }
 }
 
 function handlePromptClick(promptText) {
@@ -3343,7 +3403,7 @@ function sendMochuAiMessage() {
   const query = inp.value.trim();
   if (!query) return;
 
-  // Agregar mensaje de usuario al chat
+  // Agregar mensaje del usuario
   appendAiChatMessage("user", query);
   inp.value = "";
 
@@ -3351,7 +3411,8 @@ function sendMochuAiMessage() {
   setTimeout(() => {
     const responseData = generateMochuAiResponse(query);
     appendAiChatMessage("bot", responseData.html);
-  }, 500);
+    speakMochuResponse(responseData.speechText || responseData.html);
+  }, 450);
 }
 
 function appendAiChatMessage(sender, htmlContent) {
@@ -3368,79 +3429,203 @@ function appendAiChatMessage(sender, htmlContent) {
   chatBody.scrollTop = chatBody.scrollHeight;
 }
 
-// Motor de Respuestas de Mochu AI basado en los lugares de Buenos Aires
+// MOTOR DE INTELIGENCIA DE MOCHU (JARVIS TURÍSTICO)
 function generateMochuAiResponse(query) {
   const q = query.toLowerCase();
   const places = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
 
-  if (q.includes("parrilla") || q.includes("comer") || q.includes("carne") || q.includes("asado")) {
-    const parrillas = places.filter(p => p.category === "food" || (p.tag && p.tag.toLowerCase().includes("parrilla"))).slice(0, 3);
-    const listHtml = parrillas.map(p => `
-      <div style="background:rgba(255,255,255,0.06); padding:8px 10px; border-radius:10px; margin-top:6px; border:1px solid rgba(255,255,255,0.1);">
-        <strong>🥩 ${p.name}</strong> (${p.neighborhood}) • ⭐ ${p.rating || '4.9'}<br>
-        <span style="font-size:0.78rem; color:#cbd5e1;">${p.tag || p.address}</span><br>
-        <button type="button" onclick="goToPlaceFromAi('${p.id}')" style="background:#10b981; color:#fff; border:none; border-radius:6px; font-size:0.75rem; font-weight:800; padding:4px 8px; margin-top:4px; cursor:pointer;">
-          Ver en el Mapa ➔
-        </button>
-      </div>
-    `).join("");
+  // Helper para generar tarjetas interactivas en el chat
+  function makePlaceCards(items) {
+    return items.map(p => {
+      const img = (p.photos && p.photos.length > 0) ? p.photos[0] : (p.image || 'splash-bg.jpg');
+      return `
+        <div class="ai-place-card">
+          <img src="${img}" alt="${p.name}" class="ai-place-thumb">
+          <div class="ai-place-info">
+            <div class="ai-place-name">${p.name}</div>
+            <div class="ai-place-meta">⭐ ${p.rating || '4.9'} • ${p.neighborhood} • ${p.price || '$'}</div>
+            <div class="ai-place-btn-row">
+              <button type="button" class="btn-ai-view-place" onclick="goToPlaceFromAi('${p.id}')">
+                📍 Ver en mapa
+              </button>
+              <button type="button" class="btn-ai-route-place" onclick="startRouteFromAi('${p.id}')">
+                🧭 Ruta
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
 
+  // 1. ORGANIZAME EL DÍA (ITINERARIO INTELIGENTE)
+  if (q.includes("organiza") || q.includes("itinerario") || q.includes("recorrido") || q.includes("dia") || q.includes("tarde") || q.includes("que hacer hoy")) {
+    const parrilla = places.find(p => p.id === 'don_julio' || p.category === 'food');
+    const cafe = places.find(p => p.id === 'tortoni' || p.category === 'cafes');
+    const tango = places.find(p => p.id === 'senor_tango' || p.category === 'tango');
+    
     return {
-      html: `¡Excelente elección! 🇦🇷 Para comer la mejor carne argentina te recomiendo:<br>${listHtml}<br>¿Preferís una tradicional como <em>Don Julio</em> o un bodegón abundante como <em>El Pobre Luis</em>?`
+      speechText: "¡Te armé un recorrido ideal para tu día en Buenos Aires! Arrancamos al mediodía con un asado de primera, seguimos con una caminata y café clásico de media tarde, y cerramos la noche con un gran espectáculo de tango. Podés tocar cada lugar para ver la ruta directa.",
+      html: `
+        🗺️ <strong>¡Tu Día Perfecto en Buenos Aires está listo!</strong><br><br>
+        ☀️ <strong>12:30 hs • Almuerzo de Reyes:</strong><br>
+        ${makePlaceCards([parrilla || places[0]])}
+        <br>
+        ☕ <strong>16:30 hs • Merienda y Boemia:</strong><br>
+        ${makePlaceCards([cafe || places[1]])}
+        <br>
+        🌙 <strong>20:30 hs • Noche Mágica de Tango:</strong><br>
+        ${makePlaceCards([tango || places[2]])}
+        <br>
+        💡 <em>Consejo de tu mozo:</em> Podés pedir Uber o DiDi tocando en cada tarjeta para no pagar de más.
+      `
     };
   }
 
-  if (q.includes("tango") || q.includes("show") || q.includes("baile")) {
-    const tangos = places.filter(p => p.category === "tango").slice(0, 3);
-    const listHtml = tangos.map(p => `
-      <div style="background:rgba(255,255,255,0.06); padding:8px 10px; border-radius:10px; margin-top:6px; border:1px solid rgba(255,255,255,0.1);">
-        <strong>💃 ${p.name}</strong> (${p.neighborhood})<br>
-        <span style="font-size:0.78rem; color:#c084fc;">Show con orquesta en vivo y cena</span><br>
-        <button type="button" onclick="goToPlaceFromAi('${p.id}')" style="background:#a855f7; color:#fff; border:none; border-radius:6px; font-size:0.75rem; font-weight:800; padding:4px 8px; margin-top:4px; cursor:pointer;">
-          Ver show y reservar ➔
-        </button>
-      </div>
-    `).join("");
-
+  // 2. PARRILLAS & CARNE
+  if (q.includes("parrilla") || q.includes("carne") || q.includes("asado") || q.includes("comer") || q.includes("hambre") || q.includes("bife") || q.includes("restaurante")) {
+    const list = places.filter(p => p.category === "food" || (p.tag && p.tag.toLowerCase().includes("parrilla"))).slice(0, 3);
     return {
-      html: `¡El tango es infaltable en Buenos Aires! 💃 Estas son mis mejores opciones:<br>${listHtml}<br>💡 <em>Tip de Mozo:</em> Te conviene reservar con cena incluida para tener mesa en primera fila.`
+      speechText: "Para probar la mejor carne argentina, te seleccioné las tres parrillas más destacadas de la ciudad. Una de autor en Palermo, una clásica en Belgrano y una opción céntrica. ¿Preferís probar corte de entraña jugosa o un clásico ojo de bife?",
+      html: `
+        🥩 <strong>Las Mejores Parrillas Recomendadas:</strong><br>
+        ${makePlaceCards(list)}
+        <br>
+        💡 <em>Secreto de mozo:</em> Pedí el punto 'a punto' o 'jugoso' para apreciar la ternura real de la carne argentina. Acompañá con papas provenzal o empanada de lomo frita.
+      `
     };
   }
 
-  if (q.includes("llueve") || q.includes("lluvia") || q.includes("techo") || q.includes("techado")) {
+  // 3. TANGO & ESPECTÁCULOS
+  if (q.includes("tango") || q.includes("show") || q.includes("milonga") || q.includes("baile")) {
+    const list = places.filter(p => p.category === "tango").slice(0, 3);
     return {
-      html: `🌧️ ¡No te preocupes por la lluvia! Buenos Aires tiene opciones increíbles bajo techo:<br><br>
-        • 🛍️ <strong>Galerías Pacífico:</strong> Frescos históricos en la cúpula y tiendas premium.<br>
-        • 🎭 <strong>Teatro Colón:</strong> Visitas guiadas por uno de los teatros acústicos más importantes del mundo.<br>
-        • ☕ <strong>Café Tortoni:</strong> El café más clásico con chocolate caliente y churros.<br><br>
-        Activá el botón <em>"Día de Lluvia"</em> en el menú para ver todos los sitios techados en el mapa.`
+      speechText: "El tango es el alma de Buenos Aires. Te recomiendo estos espectáculos de nivel internacional con orquesta en vivo, bailarines profesionales y opción de cena con vino libre.",
+      html: `
+        💃 <strong>Espectáculos de Tango Imperdibles:</strong><br>
+        ${makePlaceCards(list)}
+        <br>
+        💡 <em>Dato VIP:</em> Con tu activación en la guía tenés acceso a ubicaciones preferenciales y traslados incluidos.
+      `
     };
   }
 
-  if (q.includes("organiza") || q.includes("tarde") || q.includes("dia") || q.includes("itinerario") || q.includes("recorrido")) {
+  // 4. PIZZA & CALLE CORRIENTES
+  if (q.includes("pizza") || q.includes("pizzeria") || q.includes("corrientes") || q.includes("fugazzeta")) {
+    const list = places.filter(p => (p.name && (p.name.toLowerCase().includes("guerrin") || p.name.toLowerCase().includes("cuartito") || p.name.toLowerCase().includes("cuartetas"))) || (p.tag && p.tag.toLowerCase().includes("pizza"))).slice(0, 2);
+    const selected = list.length > 0 ? list : [places[0]];
     return {
-      html: `🗺️ <strong>Itinerario perfecto para tu tarde en Buenos Aires:</strong><br><br>
-        1. <strong>13:00 hs:</strong> Almuerzo en <em>Parrilla La Cabrera</em> (Palermo Soho).<br>
-        2. <strong>15:30 hs:</strong> Caminata por Plaza Serrano y librerías de diseño.<br>
-        3. <strong>17:30 hs:</strong> Merienda en un Café Notable (café con medialunas).<br>
-        4. <strong>20:30 hs:</strong> Show de Tango en <em>Señor Tango</em> o función en calle Corrientes.<br><br>
-        ¡Podés tocar cualquier lugar en el mapa para ver cómo llegar directo en Uber o DiDi!`
+      speechText: "La pizza porteña es única en el mundo: masa al molde y abundante queso mozzarella que se desborda. En calle Corrientes podés comer una porción al corte en el mostrador acompañada de fainá.",
+      html: `
+        🍕 <strong>Pizzas Históricas de Calle Corrientes:</strong><br>
+        ${makePlaceCards(selected)}
+        <br>
+        💡 <em>Costumbre porteña:</em> Pedí una porción de muzzarella y una de fainá arriba (conocido como 'el matrimonio').
+      `
     };
   }
 
-  if (q.includes("cafe") || q.includes("café") || q.includes("medialuna") || q.includes("merienda")) {
+  // 5. CAFÉS NOTABLES & MEDIALUNAS
+  if (q.includes("cafe") || q.includes("café") || q.includes("medialuna") || q.includes("merienda") || q.includes("tortoni")) {
+    const list = places.filter(p => p.category === "cafes" || (p.name && p.name.toLowerCase().includes("tortoni"))).slice(0, 3);
     return {
-      html: `☕ <strong>Los mejores Cafés Porteños recomendados:</strong><br><br>
-        • <strong>Café Tortoni</strong> (Av. de Mayo 825) - Clásico de 1858.<br>
-        • <strong>Bar La Poesía</strong> (San Telmo) - Encuentro bohemio con sidra tirada y picadas.<br>
-        • <strong>Las Violetas</strong> (Almagro) - Vitrales dorados y las mejores masas finas de la ciudad.<br><br>
-        ¿Te gustaría que te trace la ruta a alguno de ellos?`
+      speechText: "Los cafés notables de Buenos Aires guardan la historia de poetas, tangueros y presidentes. Te sugiero probar un café con dos medialunas de manteca recién horneadas.",
+      html: `
+        ☕ <strong>Cafés Notables & Tradición Porteña:</strong><br>
+        ${makePlaceCards(list.length > 0 ? list : [places[0]])}
+        <br>
+        💡 <em>Recomendación:</em> El Café Tortoni tiene chocolate con churros legendario, mientras que en Bar La Poesía en San Telmo podés disfrutar sidra tirada artesanal.
+      `
     };
   }
 
+  // 6. VINOS & MALBEC
+  if (q.includes("vino") || q.includes("malbec") || q.includes("copa") || q.includes("bodega") || q.includes("degustacion")) {
+    return {
+      speechText: "Argentina es la tierra del mejor Malbec. Te recomiendo degustar vinos de Mendoza o del Valle de Uco en vinotecas y restaurantes de Palermo Soho o Puerto Madero.",
+      html: `
+        🍷 <strong>Vinos Argentinos & Degustaciones:</strong><br><br>
+        • <strong>Cepa Estrella:</strong> Malbec (frutado, intenso y aterciopelado).<br>
+        • <strong>Blancos recomendados:</strong> Torrontés de Salta (aromático y fresco).<br>
+        • <strong>Dónde probar:</strong> Cualquiera de nuestras parrillas recomendadas cuenta con cartas curadas por sommeliers con etiquetas de Catena Zapata, Luigi Bosca y Rutini.<br><br>
+        ¿Querés que te recomiende un restaurante con cava subterránea?
+      `
+    };
+  }
+
+  // 7. SEGURIDAD & TRANSPORTE
+  if (q.includes("seguro") || q.includes("seguridad") || q.includes("peligro") || q.includes("noche") || q.includes("caminar") || q.includes("uber") || q.includes("taxi")) {
+    return {
+      speechText: "Buenos Aires es una de las capitales más visitadas y acogedoras, pero conviene tener precauciones básicas. Zonas como Puerto Madero, Recoleta y Palermo Soho son muy seguras. De noche, utilizá siempre Uber o DiDi en lugar de parar taxis desconocidos en la calle.",
+      html: `
+        🛡️ <strong>Consejos de Seguridad para Turistas:</strong><br><br>
+        🟢 <strong>Zonas 100% Seguras:</strong> Puerto Madero (patrullada por Prefectura), Recoleta y Palermo Soho.<br>
+        🟡 <strong>Precaución de noche:</strong> San Telmo y Microcentro fuera del horario comercial.<br>
+        📱 <strong>Celular y pertenencias:</strong> No camines mirando el teléfono distraído en esquinas transitadas.<br>
+        🚕 <strong>Transporte:</strong> Usá Uber o DiDi directo desde los botones de la app para asegurar precio y destino sin errores de idioma.
+      `
+    };
+  }
+
+  // 8. DÍA DE LLUVIA
+  if (q.includes("llueve") || q.includes("lluvia") || q.includes("techo") || q.includes("techado") || q.includes("clima")) {
+    return {
+      speechText: "Si el día está lluvioso en Buenos Aires, hay paseos espectaculares bajo techo: las Galerías Pacífico con sus techos pintados, el Teatro Colón o una tarde de café y lectura en El Ateneo Grand Splendid.",
+      html: `
+        🌧️ <strong>Los Mejores Planes Techados para Día de Lluvia:</strong><br><br>
+        • 🏛️ <strong>Teatro Colón:</strong> Visita guiada por una joya de la ópera mundial.<br>
+        • 🛍️ <strong>Galerías Pacífico:</strong> Monumento histórico y shopping con cúpula pintada.<br>
+        • 📚 <strong>El Ateneo Grand Splendid:</strong> Considerada la librería más linda del mundo (un antiguo teatro conservado intacto).<br><br>
+        ¡Tocá en 'Día de Lluvia' en el menú lateral para activar el filtro techado en el mapa!
+      `
+    };
+  }
+
+  // 9. IDIOMA INGLÉS
+  if (q.includes("where") || q.includes("what") || q.includes("steak") || q.includes("eat") || q.includes("safe") || q.includes("near")) {
+    const list = places.slice(0, 3);
+    return {
+      speechText: "Welcome to Buenos Aires! I am Mochu, your personal AI travel guide. I can recommend the best steakhouses, authentic tango experiences, and safe walking routes.",
+      html: `
+        🇦🇷 <strong>Welcome to Buenos Aires!</strong><br><br>
+        I am Mochu, your smart travel companion.<br>
+        Here are top authentic experiences selected for you today:<br>
+        ${makePlaceCards(list)}
+        <br>
+        Feel free to ask me anything about safety, tipping (10% is customary), or getting around by Uber!
+      `
+    };
+  }
+
+  // 10. IDIOMA PORTUGUÉS
+  if (q.includes("onde") || q.includes("churrasco") || q.includes("passeio") || q.includes("bom") || q.includes("seguro")) {
+    const list = places.slice(0, 3);
+    return {
+      speechText: "Bem-vindo a Buenos Aires! Sou o Mochu, seu assistente de viagem. Posso te indicar as melhores carnes argentinas, shows de tango inesquecíveis e roteiros seguros.",
+      html: `
+        🇦🇷 <strong>Bem-vindo a Buenos Aires!</strong><br><br>
+        Sou o Mochu, seu guia com inteligência artificial.<br>
+        Aqui estão as experiências mais recomendadas para você hoje:<br>
+        ${makePlaceCards(list)}
+        <br>
+        Pode me perguntar sobre onde jantar, como pedir Uber ou onde trocar dinheiro com segurança!
+      `
+    };
+  }
+
+  // RESPUESTA GENERAL INTELIGENTE
+  const randomPicks = places.slice(0, 3);
   return {
-    html: `¡Excelente pregunta! Como tu asistente en Buenos Aires, te puedo guiar con las mejores <strong>Parrillas</strong>, espectáculos de <strong>Tango</strong>, teatros de calle Corrientes o shoppings.<br><br>
-      Tocá los filtros del mapa o decime qué zona estás visitando (Palermo, San Telmo, Recoleta, Puerto Madero) y te recomiendo los mejores lugares con tips de mozos reales.`
+    speechText: "¡Qué gusto saludarte! Como tu asistente en Buenos Aires, te puedo armar recorridos a medida, sugerirte las mejores parrillas, shows de tango o cómo moverte seguro por la ciudad. ¿Qué zona estás visitando hoy?",
+    html: `
+      🇦🇷 <strong>¡Estoy listo para ayudarte a descubrir Buenos Aires!</strong><br><br>
+      Podés pedirme:<br>
+      • <em>"Organizame la tarde"</em> para armarte un itinerario hora por hora.<br>
+      • <em>"Mejor parrilla cerca"</em> para recomendarte asado y cortes de carne.<br>
+      • <em>"Shows de tango hoy"</em> para reservar entradas con cena.<br>
+      • O consultarme sobre seguridad y transporte.<br><br>
+      ${makePlaceCards(randomPicks)}
+    `
   };
 }
 
@@ -3454,17 +3639,28 @@ function goToPlaceFromAi(placeId) {
     }
     setTimeout(() => {
       openPlaceBottomSheet(p);
-    }, 300);
+    }, 350);
   }
 }
 
-// Reconocimiento de voz con Web Speech API
+function startRouteFromAi(placeId) {
+  closeMochuAiAssistant();
+  const places = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
+  const p = places.find(item => item.id === placeId);
+  if (p) {
+    state.selectedPlace = p;
+    drawRouteToSelectedPlace("walking");
+  }
+}
+
+// Reconocimiento de voz continuo con Web Speech API
 function toggleMochuVoiceRecognition() {
   const btn = document.getElementById("btn-ai-voice");
+  const orb = document.getElementById("ai-orb-visualizer");
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   if (!SpeechRecognition) {
-    alert("El reconocimiento de voz no está soportado en este navegador. Podés escribir tu consulta en el teclado.");
+    alert("El micrófono no está habilitado en este navegador. Podés escribirle a Mochu directamente en el teclado.");
     return;
   }
 
@@ -3472,17 +3668,22 @@ function toggleMochuVoiceRecognition() {
     try { mochuSpeechRecognition.stop(); } catch(e){}
     mochuSpeechRecognition = null;
     if (btn) btn.classList.remove("listening");
+    if (orb) orb.classList.remove("speaking");
     return;
   }
 
   try {
     mochuSpeechRecognition = new SpeechRecognition();
-    mochuSpeechRecognition.lang = state.currentLang === 'en' ? 'en-US' : (state.currentLang === 'pt' ? 'pt-BR' : 'es-AR');
+    const lang = state.currentLang === 'en' ? 'en-US' : (state.currentLang === 'pt' ? 'pt-BR' : 'es-AR');
+    mochuSpeechRecognition.lang = lang;
     mochuSpeechRecognition.interimResults = false;
     mochuSpeechRecognition.maxAlternatives = 1;
 
     mochuSpeechRecognition.onstart = () => {
       if (btn) btn.classList.add("listening");
+      if (orb) orb.classList.add("speaking");
+      const status = document.getElementById("ai-status-text");
+      if (status) status.textContent = "Te estoy escuchando... Hablá ahora";
     };
 
     mochuSpeechRecognition.onresult = (event) => {
@@ -3490,6 +3691,7 @@ function toggleMochuVoiceRecognition() {
       const inp = document.getElementById("ai-user-input");
       if (inp) inp.value = transcript;
       if (btn) btn.classList.remove("listening");
+      if (orb) orb.classList.remove("speaking");
       mochuSpeechRecognition = null;
       sendMochuAiMessage();
     };
@@ -3497,11 +3699,15 @@ function toggleMochuVoiceRecognition() {
     mochuSpeechRecognition.onerror = (err) => {
       console.warn("Aviso voz:", err);
       if (btn) btn.classList.remove("listening");
+      if (orb) orb.classList.remove("speaking");
       mochuSpeechRecognition = null;
+      const status = document.getElementById("ai-status-text");
+      if (status) status.textContent = "Asistente activo • Habla y escucha";
     };
 
     mochuSpeechRecognition.onend = () => {
       if (btn) btn.classList.remove("listening");
+      if (orb) orb.classList.remove("speaking");
       mochuSpeechRecognition = null;
     };
 
@@ -3509,94 +3715,7 @@ function toggleMochuVoiceRecognition() {
   } catch(err) {
     console.warn("Error voz:", err);
     if (btn) btn.classList.remove("listening");
+    if (orb) orb.classList.remove("speaking");
     mochuSpeechRecognition = null;
   }
-}
-
-
-// ==================== CARRUSEL HORIZONTAL INFERIOR (ESTILO IMAGEN 2) ====================
-function renderMapCarousel(places) {
-  const container = document.getElementById("map-carousel-scroll");
-  if (!container) return;
-
-  if (!places || places.length === 0) {
-    container.innerHTML = '<div style="color:#94a3b8; font-size:0.85rem; padding:12px 16px;">No se encontraron lugares en esta categoría.</div>';
-    return;
-  }
-
-  container.innerHTML = places.map((place, idx) => {
-    const photoUrl = (place.photos && place.photos.length > 0) ? place.photos[0] : (place.image || 'splash-bg.jpg');
-    const isSelected = state.selectedPlace && state.selectedPlace.id === place.id;
-    const cat = state.categories.find(c => c.id === place.category);
-    const catName = cat ? cat.name : (place.category === 'food' ? 'Parrilla' : (place.category === 'tango' ? 'Tango' : 'Recomendado'));
-
-    let distHtml = '';
-    if (state.userCoords) {
-      const dKm = getDistanceFromLatLonInKm(state.userCoords.lat, state.userCoords.lng, place.lat, place.lng);
-      distHtml = dKm < 1 ? `🚶 ${Math.round(dKm * 1000)} m` : `🚗 ${dKm.toFixed(1)} km`;
-    }
-
-    return `
-      <div class="carousel-card ${isSelected ? 'selected' : ''}" id="carousel-card-${place.id}" onclick="selectPlaceFromCarousel('${place.id}')">
-        <div class="carousel-card-img-wrap">
-          <img src="${photoUrl}" alt="${place.name}" class="carousel-img" loading="lazy">
-          <span class="carousel-cat-tag">${catName}</span>
-        </div>
-        <div class="carousel-card-info">
-          <div class="carousel-card-title">${place.name}</div>
-          <div class="carousel-card-meta">
-            <span class="carousel-stars">⭐ ${place.rating || '4.9'}</span>
-            ${distHtml ? `<span class="carousel-dot">•</span><span class="carousel-dist">${distHtml}</span>` : ''}
-          </div>
-          <div class="carousel-card-footer">
-            <span class="carousel-barrio">${place.neighborhood || 'BsAs'}</span>
-            <span class="carousel-price">${place.price || '$$'}</span>
-          </div>
-        </div>
-      </div>
-    `;
-  }).join("");
-}
-
-function selectPlaceFromMap(place) {
-  state.selectedPlace = place;
-  if (state.map && place.lat && place.lng) {
-    state.map.panTo([place.lat, place.lng], { animate: true, duration: 0.4 });
-  }
-
-  // Scroll suave en el carrusel hacia la tarjeta
-  const card = document.getElementById(`carousel-card-${place.id}`);
-  if (card) {
-    document.querySelectorAll(".carousel-card").forEach(c => c.classList.remove("selected"));
-    card.classList.add("selected");
-    card.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-  }
-
-  // Actualizar pines
-  renderMarkersOnlySelected();
-}
-
-function selectPlaceFromCarousel(placeId) {
-  const places = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
-  const p = places.find(item => item.id === placeId);
-  if (!p) return;
-
-  if (state.selectedPlace && state.selectedPlace.id === placeId) {
-    // Si ya estaba seleccionado, abrir el detalle completo
-    openPlaceModal(p);
-  } else {
-    state.selectedPlace = p;
-    if (state.map && p.lat && p.lng) {
-      state.map.panTo([p.lat, p.lng], { animate: true, duration: 0.4 });
-    }
-    document.querySelectorAll(".carousel-card").forEach(c => c.classList.remove("selected"));
-    const card = document.getElementById(`carousel-card-${p.id}`);
-    if (card) card.classList.add("selected");
-    renderMarkersOnlySelected();
-  }
-}
-
-function renderMarkersOnlySelected() {
-  document.querySelectorAll(".circle-experience-pin").forEach(el => el.classList.remove("active-pin"));
-  // El marcador activo se actualizará
 }

@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
   <!-- App Styles -->
-  <link rel="stylesheet" href="style.css?v=20261129_05">
+  <link rel="stylesheet" href="style.css?v=20261129_06">
   <style>
     .activation-overlay {
       position: fixed;
@@ -966,20 +966,58 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="data.js?v=20261126_03"></script>
-  <script src="app.js?v=20261126_03"></script>
+  <script src="data.js?v=20261129_06"></script>
+  <script src="app.js?v=20261129_06"></script>
 
-  <!-- MODAL / DRAWER MOCHU AI (ASISTENTE TURÍSTICO INTELIGENTE) -->
+  <!-- MODAL / ASISTENTE MOCHU AI (JARVIS TURÍSTICO EN VIVO) -->
   <div class="modal-overlay" id="mochu-ai-modal" style="display:none;">
     <div class="mochu-ai-card">
       <div class="ai-header">
         <div class="ai-header-brand">
-          <div class="ai-orb-pulse">🤖</div>
+          <div class="ai-orb-pulse" id="ai-orb-visualizer">🤖</div>
           <div>
             <div class="ai-header-title">Mochu AI • Guía Inteligente</div>
-            <div class="ai-header-sub">Tu asistente en Buenos Aires con tips de mozos</div>
+            <div class="ai-header-sub" id="ai-status-text">Asistente de viaje activo • Habla y escucha</div>
           </div>
         </div>
+        <div class="ai-header-controls">
+          <button type="button" id="btn-ai-tts-toggle" class="btn-ai-header-icon active" onclick="toggleMochuTts()" title="Activar/Silenciar voz de Mochu">🔊</button>
+          <button type="button" class="btn-ai-close" onclick="closeMochuAiAssistant()">✕</button>
+        </div>
+      </div>
+
+      <!-- Historial de Conversación -->
+      <div class="ai-chat-body" id="ai-chat-body">
+        <div class="ai-msg bot">
+          <div class="ai-avatar">🤖</div>
+          <div class="ai-bubble">
+            ¡Hola! 👋 Soy <strong>Mochu</strong>, tu asistente de viaje inteligente en Buenos Aires.<br><br>
+            Te puedo recomendar las mejores <strong>parrillas</strong> según tu presupuesto, espectáculos de <strong>tango</strong> con descuento, cafés históricos o <strong>organizarte el recorrido del día</strong>.<br><br>
+            <em>¿Qué tenés ganas de hacer o probar hoy? Escribime o tocá el micrófono para hablar.</em>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sugerencias Rápidas Deslizables -->
+      <div class="ai-quick-prompts" id="ai-quick-prompts">
+        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('¿Cuál es la mejor parrilla cerca de mí?')">🥩 Mejor parrilla cerca</button>
+        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('Organizame el día en Buenos Aires')">🗺️ Organizame el día</button>
+        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('Quiero ver un show de tango hoy a la noche')">💃 Show de Tango</button>
+        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('¿Dónde como la mejor pizza porteña?')">🍕 Pizza en calle Corrientes</button>
+        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('Recomendame un café notable histórico')">☕ Café histórico</button>
+        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('¿Qué lugares bajo techo me recomendás si llueve?')">🌧️ Si llueve</button>
+        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('¿Cuáles son los mejores vinos Malbec y dónde probarlos?')">🍷 Vinos Malbec</button>
+        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('¿Cuáles son las zonas más seguras para caminar de noche?')">🛡️ Zonas seguras</button>
+      </div>
+
+      <!-- Barra de Input con Micrófono y Envío -->
+      <div class="ai-input-bar">
+        <input type="text" id="ai-user-input" class="ai-input" placeholder="Escribí o hablá con Mochu..." onkeydown="if(event.key==='Enter') sendMochuAiMessage()">
+        <button type="button" id="btn-ai-voice" class="btn-ai-mic" onclick="toggleMochuVoiceRecognition()" title="Hablar por micrófono con Mochu">🎙️</button>
+        <button type="button" class="btn-ai-send" onclick="sendMochuAiMessage()" title="Enviar mensaje">➔</button>
+      </div>
+    </div>
+  </div>
         <button type="button" class="btn-ai-close" onclick="closeMochuAiAssistant()">✕</button>
       </div>
 
