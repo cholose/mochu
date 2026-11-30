@@ -1639,10 +1639,19 @@ function initMap() {
   state.map = L.map("map", { zoomControl: false }).setView(defaultCoords, 14);
 
   // OpenStreetMap tiles (100% libre, sin marcas de agua ni API key)
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    maxZoom: 19
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+    attribution: '&copy; <a href="https://carto.com/">CARTO</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    subdomains: 'abcd',
+    maxZoom: 20
   }).addTo(state.map);
+
+  // Cerrar bottom sheet al tocar cualquier parte libre del mapa
+  state.map.on("click", (e) => {
+    if (e.originalEvent && e.originalEvent.target && e.originalEvent.target.closest && e.originalEvent.target.closest('.modern-experience-pin')) {
+      return;
+    }
+    closePlaceBottomSheet();
+  });
 
   L.control.zoom({ position: "topright" }).addTo(state.map);
   
@@ -1834,18 +1843,28 @@ function renderMarkers() {
   const placesToRender = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
 
   // Filtrar por categoría activa, búsqueda y filtro de día de lluvia
-  const filteredPlaces = placesToRender.filter(place => {
+  let filteredPlaces = placesToRender.filter(place => {
     // Filtro Día de Lluvia: sólo lugares techados / bajo techo
     if (state.isRainyFilterActive) {
       const isIndoor = (place.is_indoor !== 0 && place.is_indoor !== false) || 
                        place.category === 'shopping' || 
                        place.category === 'cafes' || 
-                       place.category === 'tango';
+                       place.category === 'tango' ||
+                       place.category === 'theatre';
       if (!isIndoor) return false;
     }
 
-    const matchCategory = (state.activeCategory === "all") || (place.category === state.activeCategory);
-    if (!matchCategory) return false;
+    if (state.activeCategory === "all") {
+      // Todos los lugares
+    } else if (state.activeCategory === "nearby") {
+      // Se ordenan por distancia abajo
+    } else if (state.activeCategory === "theatre") {
+      const isTheatre = place.category === "theatre" || (place.tag && place.tag.toLowerCase().includes("teatro"));
+      if (!isTheatre) return false;
+    } else {
+      const matchCategory = (place.category === state.activeCategory);
+      if (!matchCategory) return false;
+    }
 
     if (!state.searchQuery) return true;
     const query = state.searchQuery;
@@ -1855,25 +1874,59 @@ function renderMarkers() {
     return nameMatch || barrioMatch || tagMatch;
   });
 
+  // Si la categoría es "Cerca de mí", ordenar por distancia al usuario
+  if (state.activeCategory === "nearby") {
+    const userRef = state.userCoords || { lat: -34.6037, lng: -58.3816 };
+    filteredPlaces = [...filteredPlaces].sort((a, b) => {
+      const distA = getDistanceFromLatLonInKm(userRef.lat, userRef.lng, a.lat, a.lng);
+      const distB = getDistanceFromLatLonInKm(userRef.lat, userRef.lng, b.lat, b.lng);
+      return distA - distB;
+    }).slice(0, 16);
+  }
+
   filteredPlaces.forEach(place => {
     const cat = state.categories.find(c => c.id === place.category);
-    const iconEmoji = cat ? cat.icon : (place.category === 'tango' ? '💃' : (place.category === 'shopping' ? '🛍️' : '🥩'));
-    const pinColor = cat ? cat.color : '#ef4444';
+    let iconEmoji = '🥩';
+    let pinColor = '#ef4444';
+
+    if (place.category === 'tango') {
+      iconEmoji = '💃';
+      pinColor = '#a855f7';
+    } else if (place.category === 'shopping') {
+      iconEmoji = '🛍️';
+      pinColor = '#10b981';
+    } else if (place.category === 'theatre' || (place.tag && place.tag.toLowerCase().includes('teatro'))) {
+      iconEmoji = '🎭';
+      pinColor = '#3b82f6';
+    } else if (place.category === 'cafes' || place.category === 'cafe') {
+      iconEmoji = '☕';
+      pinColor = '#f59e0b';
+    } else if (cat) {
+      iconEmoji = cat.icon || '📍';
+      pinColor = cat.color || '#ef4444';
+    }
+
+    const isSelected = state.selectedPlace && state.selectedPlace.id === place.id;
 
     const customIcon = L.divIcon({
-      className: "modern-pin",
+      className: `modern-experience-pin ${isSelected ? 'active-pin' : ''}`,
       html: `
-        <div class="modern-pin-bubble" style="background: linear-gradient(135deg, ${pinColor}, #0f172a);">
-          <span>${iconEmoji}</span>
+        <div class="exp-pin-wrapper" style="--pin-color: ${pinColor};">
+          <div class="exp-pin-bubble">
+            <span class="exp-pin-icon">${iconEmoji}</span>
+          </div>
+          <div class="exp-pin-label">${place.name}</div>
         </div>
-        <div class="modern-pin-label">${place.name}</div>
       `,
-      iconSize: [40, 56],
-      iconAnchor: [20, 40]
+      iconSize: [40, 48],
+      iconAnchor: [20, 38]
     });
 
     const marker = L.marker([place.lat, place.lng], { icon: customIcon });
-    marker.on("click", () => openPlaceModal(place));
+    marker.on("click", (e) => {
+      L.DomEvent.stopPropagation(e);
+      openPlaceBottomSheet(place);
+    });
     state.markersLayer.addLayer(marker);
   });
 }
@@ -3151,4 +3204,312 @@ function copyMpAlias() {
     }
   } catch(e) {}
   alert("📋 ¡Alias copiado: " + alias + "!\nPegalo en tu app de Mercado Pago o banco para transferir los $1.000 ARS.");
+}
+
+
+// ==================== BOTTOM PREVIEW SHEET (ESTILO AIRBNB / APPLE MAPS) ====================
+function openPlaceBottomSheet(place) {
+  state.selectedPlace = place;
+  const sheet = document.getElementById("map-bottom-sheet");
+  if (!sheet) return;
+
+  // Centrar el mapa suavemente en el lugar tocado
+  if (state.map && place.lat && place.lng) {
+    state.map.panTo([place.lat, place.lng], { animate: true, duration: 0.45 });
+  }
+
+  // Refrescar pines para aplicar clase de pin activo
+  renderMarkers();
+
+  // Completar elementos
+  const imgEl = document.getElementById("sheet-place-img");
+  const catEl = document.getElementById("sheet-cat-badge");
+  const nameEl = document.getElementById("sheet-place-name");
+  const starsEl = document.getElementById("sheet-place-stars");
+  const barrioEl = document.getElementById("sheet-place-barrio");
+  const priceEl = document.getElementById("sheet-place-price");
+  const tipEl = document.getElementById("sheet-waiter-tip");
+  const distEl = document.getElementById("sheet-place-dist");
+
+  const cat = state.categories.find(c => c.id === place.category);
+  let iconEmoji = '🥩';
+  let catName = 'Parrilla';
+
+  if (place.category === 'tango') { iconEmoji = '💃'; catName = 'Tango & Show'; }
+  else if (place.category === 'shopping') { iconEmoji = '🛍️'; catName = 'Shopping'; }
+  else if (place.category === 'theatre') { iconEmoji = '🎭'; catName = 'Teatro'; }
+  else if (place.category === 'cafes') { iconEmoji = '☕'; catName = 'Café Notable'; }
+  else if (cat) { iconEmoji = cat.icon; catName = cat.name; }
+
+  if (imgEl) {
+    const photoUrl = (place.photos && place.photos.length > 0) ? place.photos[0] : (place.image || 'splash-bg.jpg');
+    imgEl.src = photoUrl;
+    imgEl.alt = place.name;
+  }
+
+  if (catEl) catEl.innerHTML = `${iconEmoji} ${catName}`;
+  if (nameEl) nameEl.textContent = place.name;
+  if (starsEl) starsEl.textContent = `⭐ ${place.rating || '4.9'}`;
+  if (barrioEl) barrioEl.textContent = place.neighborhood || 'Buenos Aires';
+  if (priceEl) priceEl.textContent = place.price || place.price_level || '$$';
+
+  if (tipEl) {
+    const hasTip = place.waiter_secret || place.waiter_tip || place.tip;
+    tipEl.style.display = hasTip ? "inline-flex" : "none";
+  }
+
+  if (distEl) {
+    if (state.userCoords) {
+      const dKm = getDistanceFromLatLonInKm(state.userCoords.lat, state.userCoords.lng, place.lat, place.lng);
+      if (dKm < 1) {
+        const meters = Math.round(dKm * 1000);
+        distEl.innerHTML = `🚶‍♂️ A <strong>${meters} m</strong> • ~${Math.max(1, Math.round(meters / 80))} min a pie`;
+      } else {
+        distEl.innerHTML = `🚗 A <strong>${dKm.toFixed(1)} km</strong> • ~${Math.max(2, Math.round(dKm * 3.5))} min en auto`;
+      }
+    } else {
+      distEl.innerHTML = `📍 ${place.address ? (place.address + ', ' + place.neighborhood) : place.neighborhood}`;
+    }
+  }
+
+  sheet.style.display = "block";
+  requestAnimationFrame(() => {
+    sheet.classList.add("open");
+  });
+}
+
+function closePlaceBottomSheet() {
+  const sheet = document.getElementById("map-bottom-sheet");
+  if (!sheet) return;
+  sheet.classList.remove("open");
+  setTimeout(() => {
+    if (!sheet.classList.contains("open")) {
+      sheet.style.display = "none";
+    }
+  }, 320);
+  state.selectedPlace = null;
+  renderMarkers();
+}
+
+function openFullDetailsFromSheet() {
+  if (state.selectedPlace) {
+    openPlaceModal(state.selectedPlace);
+  }
+}
+
+function startRouteFromSheet() {
+  if (!state.selectedPlace) return;
+  const p = state.selectedPlace;
+  closePlaceBottomSheet();
+  drawRouteToSelectedPlace("walking");
+}
+
+function clearMapSearch() {
+  const inp = document.getElementById("map-search-input");
+  const btn = document.getElementById("btn-clear-search");
+  if (inp) inp.value = "";
+  if (btn) btn.style.display = "none";
+  handleMapSearch("");
+}
+
+// ==================== ASISTENTE TURÍSTICO INTELIGENTE MOCHU AI (JARVIS) ====================
+let mochuSpeechRecognition = null;
+
+function openMochuAiAssistant() {
+  const modal = document.getElementById("mochu-ai-modal");
+  if (modal) {
+    modal.style.display = "flex";
+    const inp = document.getElementById("ai-user-input");
+    if (inp) setTimeout(() => inp.focus(), 200);
+  }
+}
+
+function closeMochuAiAssistant() {
+  const modal = document.getElementById("mochu-ai-modal");
+  if (modal) modal.style.display = "none";
+  if (mochuSpeechRecognition) {
+    try { mochuSpeechRecognition.stop(); } catch(e){}
+  }
+}
+
+function handlePromptClick(promptText) {
+  const inp = document.getElementById("ai-user-input");
+  if (inp) inp.value = promptText;
+  sendMochuAiMessage();
+}
+
+function sendMochuAiMessage() {
+  const inp = document.getElementById("ai-user-input");
+  if (!inp) return;
+  const query = inp.value.trim();
+  if (!query) return;
+
+  // Agregar mensaje de usuario al chat
+  appendAiChatMessage("user", query);
+  inp.value = "";
+
+  // Generar respuesta inteligente con la base de datos de Mochu
+  setTimeout(() => {
+    const responseData = generateMochuAiResponse(query);
+    appendAiChatMessage("bot", responseData.html);
+  }, 500);
+}
+
+function appendAiChatMessage(sender, htmlContent) {
+  const chatBody = document.getElementById("ai-chat-body");
+  if (!chatBody) return;
+
+  const msgDiv = document.createElement("div");
+  msgDiv.className = `ai-msg ${sender}`;
+  msgDiv.innerHTML = `
+    <div class="ai-avatar">${sender === 'user' ? '👤' : '🤖'}</div>
+    <div class="ai-bubble">${htmlContent}</div>
+  `;
+  chatBody.appendChild(msgDiv);
+  chatBody.scrollTop = chatBody.scrollHeight;
+}
+
+// Motor de Respuestas de Mochu AI basado en los lugares de Buenos Aires
+function generateMochuAiResponse(query) {
+  const q = query.toLowerCase();
+  const places = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
+
+  if (q.includes("parrilla") || q.includes("comer") || q.includes("carne") || q.includes("asado")) {
+    const parrillas = places.filter(p => p.category === "food" || (p.tag && p.tag.toLowerCase().includes("parrilla"))).slice(0, 3);
+    const listHtml = parrillas.map(p => `
+      <div style="background:rgba(255,255,255,0.06); padding:8px 10px; border-radius:10px; margin-top:6px; border:1px solid rgba(255,255,255,0.1);">
+        <strong>🥩 ${p.name}</strong> (${p.neighborhood}) • ⭐ ${p.rating || '4.9'}<br>
+        <span style="font-size:0.78rem; color:#cbd5e1;">${p.tag || p.address}</span><br>
+        <button type="button" onclick="goToPlaceFromAi('${p.id}')" style="background:#10b981; color:#fff; border:none; border-radius:6px; font-size:0.75rem; font-weight:800; padding:4px 8px; margin-top:4px; cursor:pointer;">
+          Ver en el Mapa ➔
+        </button>
+      </div>
+    `).join("");
+
+    return {
+      html: `¡Excelente elección! 🇦🇷 Para comer la mejor carne argentina te recomiendo:<br>${listHtml}<br>¿Preferís una tradicional como <em>Don Julio</em> o un bodegón abundante como <em>El Pobre Luis</em>?`
+    };
+  }
+
+  if (q.includes("tango") || q.includes("show") || q.includes("baile")) {
+    const tangos = places.filter(p => p.category === "tango").slice(0, 3);
+    const listHtml = tangos.map(p => `
+      <div style="background:rgba(255,255,255,0.06); padding:8px 10px; border-radius:10px; margin-top:6px; border:1px solid rgba(255,255,255,0.1);">
+        <strong>💃 ${p.name}</strong> (${p.neighborhood})<br>
+        <span style="font-size:0.78rem; color:#c084fc;">Show con orquesta en vivo y cena</span><br>
+        <button type="button" onclick="goToPlaceFromAi('${p.id}')" style="background:#a855f7; color:#fff; border:none; border-radius:6px; font-size:0.75rem; font-weight:800; padding:4px 8px; margin-top:4px; cursor:pointer;">
+          Ver show y reservar ➔
+        </button>
+      </div>
+    `).join("");
+
+    return {
+      html: `¡El tango es infaltable en Buenos Aires! 💃 Estas son mis mejores opciones:<br>${listHtml}<br>💡 <em>Tip de Mozo:</em> Te conviene reservar con cena incluida para tener mesa en primera fila.`
+    };
+  }
+
+  if (q.includes("llueve") || q.includes("lluvia") || q.includes("techo") || q.includes("techado")) {
+    return {
+      html: `🌧️ ¡No te preocupes por la lluvia! Buenos Aires tiene opciones increíbles bajo techo:<br><br>
+        • 🛍️ <strong>Galerías Pacífico:</strong> Frescos históricos en la cúpula y tiendas premium.<br>
+        • 🎭 <strong>Teatro Colón:</strong> Visitas guiadas por uno de los teatros acústicos más importantes del mundo.<br>
+        • ☕ <strong>Café Tortoni:</strong> El café más clásico con chocolate caliente y churros.<br><br>
+        Activá el botón <em>"Día de Lluvia"</em> en el menú para ver todos los sitios techados en el mapa.`
+    };
+  }
+
+  if (q.includes("organiza") || q.includes("tarde") || q.includes("dia") || q.includes("itinerario") || q.includes("recorrido")) {
+    return {
+      html: `🗺️ <strong>Itinerario perfecto para tu tarde en Buenos Aires:</strong><br><br>
+        1. <strong>13:00 hs:</strong> Almuerzo en <em>Parrilla La Cabrera</em> (Palermo Soho).<br>
+        2. <strong>15:30 hs:</strong> Caminata por Plaza Serrano y librerías de diseño.<br>
+        3. <strong>17:30 hs:</strong> Merienda en un Café Notable (café con medialunas).<br>
+        4. <strong>20:30 hs:</strong> Show de Tango en <em>Señor Tango</em> o función en calle Corrientes.<br><br>
+        ¡Podés tocar cualquier lugar en el mapa para ver cómo llegar directo en Uber o DiDi!`
+    };
+  }
+
+  if (q.includes("cafe") || q.includes("café") || q.includes("medialuna") || q.includes("merienda")) {
+    return {
+      html: `☕ <strong>Los mejores Cafés Porteños recomendados:</strong><br><br>
+        • <strong>Café Tortoni</strong> (Av. de Mayo 825) - Clásico de 1858.<br>
+        • <strong>Bar La Poesía</strong> (San Telmo) - Encuentro bohemio con sidra tirada y picadas.<br>
+        • <strong>Las Violetas</strong> (Almagro) - Vitrales dorados y las mejores masas finas de la ciudad.<br><br>
+        ¿Te gustaría que te trace la ruta a alguno de ellos?`
+    };
+  }
+
+  return {
+    html: `¡Excelente pregunta! Como tu asistente en Buenos Aires, te puedo guiar con las mejores <strong>Parrillas</strong>, espectáculos de <strong>Tango</strong>, teatros de calle Corrientes o shoppings.<br><br>
+      Tocá los filtros del mapa o decime qué zona estás visitando (Palermo, San Telmo, Recoleta, Puerto Madero) y te recomiendo los mejores lugares con tips de mozos reales.`
+  };
+}
+
+function goToPlaceFromAi(placeId) {
+  closeMochuAiAssistant();
+  const places = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
+  const p = places.find(item => item.id === placeId);
+  if (p) {
+    if (state.map) {
+      state.map.setView([p.lat, p.lng], 16, { animate: true });
+    }
+    setTimeout(() => {
+      openPlaceBottomSheet(p);
+    }, 300);
+  }
+}
+
+// Reconocimiento de voz con Web Speech API
+function toggleMochuVoiceRecognition() {
+  const btn = document.getElementById("btn-ai-voice");
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    alert("El reconocimiento de voz no está soportado en este navegador. Podés escribir tu consulta en el teclado.");
+    return;
+  }
+
+  if (mochuSpeechRecognition) {
+    try { mochuSpeechRecognition.stop(); } catch(e){}
+    mochuSpeechRecognition = null;
+    if (btn) btn.classList.remove("listening");
+    return;
+  }
+
+  try {
+    mochuSpeechRecognition = new SpeechRecognition();
+    mochuSpeechRecognition.lang = state.currentLang === 'en' ? 'en-US' : (state.currentLang === 'pt' ? 'pt-BR' : 'es-AR');
+    mochuSpeechRecognition.interimResults = false;
+    mochuSpeechRecognition.maxAlternatives = 1;
+
+    mochuSpeechRecognition.onstart = () => {
+      if (btn) btn.classList.add("listening");
+    };
+
+    mochuSpeechRecognition.onresult = (event) => {
+      const transcript = event.results[0][0].transcript;
+      const inp = document.getElementById("ai-user-input");
+      if (inp) inp.value = transcript;
+      if (btn) btn.classList.remove("listening");
+      mochuSpeechRecognition = null;
+      sendMochuAiMessage();
+    };
+
+    mochuSpeechRecognition.onerror = (err) => {
+      console.warn("Aviso voz:", err);
+      if (btn) btn.classList.remove("listening");
+      mochuSpeechRecognition = null;
+    };
+
+    mochuSpeechRecognition.onend = () => {
+      if (btn) btn.classList.remove("listening");
+      mochuSpeechRecognition = null;
+    };
+
+    mochuSpeechRecognition.start();
+  } catch(err) {
+    console.warn("Error voz:", err);
+    if (btn) btn.classList.remove("listening");
+    mochuSpeechRecognition = null;
+  }
 }

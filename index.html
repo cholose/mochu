@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
   <!-- App Styles -->
-  <link rel="stylesheet" href="style.css?v=20261129_03">
+  <link rel="stylesheet" href="style.css?v=20261129_04">
   <style>
     .activation-overlay {
       position: fixed;
@@ -658,13 +658,17 @@
     <!-- Map Controls Top: Search & Category Chips -->
     <div class="map-controls-top">
       <div class="map-search-box">
-        <span>🔍</span>
-        <input type="text" id="map-search-input" placeholder="Buscar parrilla, tango, shopping..." oninput="handleMapSearch(this.value)">
+        <span class="search-ico">🔍</span>
+        <input type="text" id="map-search-input" placeholder="Buscar parrilla, tango, teatro, shopping..." oninput="handleMapSearch(this.value)">
+        <button type="button" class="btn-clear-search" id="btn-clear-search" onclick="clearMapSearch()" style="display:none;">✕</button>
       </div>
-      <div class="map-filters">
+      <div class="map-filters" id="map-filters-row">
         <button class="filter-chip active" data-category="food" id="btn-filter-food">🥩 Parrillas</button>
         <button class="filter-chip" data-category="tango" id="btn-filter-tango">💃 Tango</button>
+        <button class="filter-chip" data-category="theatre" id="btn-filter-theatre">🎭 Teatros</button>
         <button class="filter-chip" data-category="shopping" id="btn-filter-shopping">🛍️ Shoppings</button>
+        <button class="filter-chip" data-category="cafes" id="btn-filter-cafes">☕ Cafés & Bares</button>
+        <button class="filter-chip" data-category="nearby" id="btn-filter-nearby">📍 Cerca de mí</button>
         <button class="filter-chip" data-category="all" id="btn-filter-all">🗺️ Todos</button>
       </div>
     </div>
@@ -964,5 +968,49 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="data.js?v=20261126_03"></script>
   <script src="app.js?v=20261126_03"></script>
+
+  <!-- MODAL / DRAWER MOCHU AI (ASISTENTE TURÍSTICO INTELIGENTE) -->
+  <div class="modal-overlay" id="mochu-ai-modal" style="display:none;">
+    <div class="mochu-ai-card">
+      <div class="ai-header">
+        <div class="ai-header-brand">
+          <div class="ai-orb-pulse">🤖</div>
+          <div>
+            <div class="ai-header-title">Mochu AI • Guía Inteligente</div>
+            <div class="ai-header-sub">Tu asistente en Buenos Aires con tips de mozos</div>
+          </div>
+        </div>
+        <button type="button" class="btn-ai-close" onclick="closeMochuAiAssistant()">✕</button>
+      </div>
+
+      <!-- Historial de Conversación -->
+      <div class="ai-chat-body" id="ai-chat-body">
+        <div class="ai-msg bot">
+          <div class="ai-avatar">🤖</div>
+          <div class="ai-bubble">
+            ¡Hola! 👋 Soy <strong>Mochu</strong>, tu asistente de viaje en Buenos Aires.<br><br>
+            ¿Qué tenés ganas de hacer o comer hoy? Te recomiendo los mejores bodegones, espectáculos de tango con descuento o te organizo el día según dónde estés.
+          </div>
+        </div>
+      </div>
+
+      <!-- Sugerencias Rápidas -->
+      <div class="ai-quick-prompts" id="ai-quick-prompts">
+        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('¿Cuál es la mejor parrilla cerca de mí?')">🥩 Mejor parrilla cerca</button>
+        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('Quiero ver un show de tango hoy')">💃 Show de Tango</button>
+        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('Organizame la tarde en Buenos Aires')">🗺️ Organizame la tarde</button>
+        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('¿Qué lugares bajo techo me recomendás si llueve?')">🌧️ Si llueve</button>
+        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('¿Qué café histórico con medialunas me recomendás?')">☕ Café histórico</button>
+      </div>
+
+      <!-- Barra de Input con Reconocimiento de Voz -->
+      <div class="ai-input-bar">
+        <input type="text" id="ai-user-input" class="ai-input" placeholder="Preguntale a Mochu..." onkeydown="if(event.key==='Enter') sendMochuAiMessage()">
+        <button type="button" id="btn-ai-voice" class="btn-ai-mic" onclick="toggleMochuVoiceRecognition()" title="Hablar con Mochu">🎙️</button>
+        <button type="button" class="btn-ai-send" onclick="sendMochuAiMessage()">➔</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
