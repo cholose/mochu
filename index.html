@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
   <!-- App Styles -->
-  <link rel="stylesheet" href="style.css?v=20261130_02">
+  <link rel="stylesheet" href="style.css?v=20261201_01">
   <style>
     .activation-overlay {
       position: fixed;
@@ -706,17 +706,6 @@
 
         <div id="map"></div>
     <button id="btn-locate" class="locate-btn" title="Mi ubicación">📍</button>
-
-    <!-- BARRA FLOTANTE MOCHU AI (COPILOTO DISCRETO - ESTILO APPLE/BARCELONA GUIDE) -->
-    <div class="mochu-floating-pill-bar" id="mochu-floating-pill-bar" onclick="openMochuAiAssistant()">
-      <button type="button" class="pill-mic-btn" onclick="event.stopPropagation(); toggleMochuVoiceRecognition();" title="Hablar con Mochu">🎙️</button>
-      <div class="pill-orb-badge">✨</div>
-      <div class="pill-text-area">
-        <span class="pill-headline">Mochu Copilot</span>
-        <span class="pill-subline">"Llevame a Don Julio", "Parrillas", "Modo lluvia"...</span>
-      </div>
-      <div class="pill-action-arrow">💬</div>
-    </div>
   </main>
 
   <!-- TAB: EVENTOS & AGENDAS EN VIVO -->
@@ -980,8 +969,8 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="data.js?v=20261130_02"></script>
-  <script src="app.js?v=20261130_02"></script>
+  <script src="data.js?v=20261201_01"></script>
+  <script src="app.js?v=20261201_01"></script>
 
   <!-- MODAL / ASISTENTE MOCHU AI (JARVIS TURÍSTICO EN VIVO) -->
   <div class="modal-overlay" id="mochu-ai-modal" style="display:none;">
@@ -1031,6 +1020,36 @@
         <button type="button" class="btn-ai-send" onclick="sendMochuAiMessage()" title="Enviar mensaje">➔</button>
       </div>
     </div>
+  </div>
+
+
+  <!-- ORBE FLOTANTE ARRASTRABLE MOCHU AI (ESTILO APPLE INTELLIGENCE + ASSISTIVETOUCH) -->
+  <div id="mochu-floating-orb" class="mochu-floating-orb side-right" role="button" aria-label="Mochu AI Copilot — Tocá para abrir o mantené apretado para hablar" tabindex="0">
+    <div class="orb-ripple-ring"></div>
+    <div class="orb-ambient-glow"></div>
+    <div class="orb-conic-ring"></div>
+    <div class="orb-glass-core">
+      <div class="orb-specular"></div>
+      <!-- Ícono Apple Intelligence Sparkles -->
+      <svg class="orb-sparkles-svg" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="mochuSparkGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#e0f2fe"/>
+            <stop offset="45%" stop-color="#a5b4fc"/>
+            <stop offset="100%" stop-color="#f0abfc"/>
+          </linearGradient>
+        </defs>
+        <path d="M12.5 3.2C13 8.1 14.9 10 19.8 10.5C14.9 11 13 12.9 12.5 17.8C12 12.9 10.1 11 5.2 10.5C10.1 10 12 8.1 12.5 3.2Z" fill="url(#mochuSparkGrad)"/>
+        <path d="M21 15.5C21.3 18.2 22.3 19.2 25 19.5C22.3 19.8 21.3 20.8 21 23.5C20.7 20.8 19.7 19.8 17 19.5C19.7 19.2 20.7 18.2 21 15.5Z" fill="#7dd3fc"/>
+        <circle cx="7.5" cy="21" r="1.4" fill="#f0abfc"/>
+      </svg>
+      <!-- Ondas de voz (Modo Walkie-Talkie / Siri) -->
+      <div class="orb-wave-bars" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+    <!-- Burbuja de estado inteligente estilo Dynamic Island -->
+    <div id="mochu-orb-bubble" class="mochu-orb-bubble" aria-live="polite"></div>
   </div>
 
 </body>

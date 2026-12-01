@@ -520,7 +520,7 @@ function updateVipUI() {
       unlockBtn.style.display = "inline-flex";
       const isPending = state.pass && state.pass.status === "pending_payment";
             const priceUsd = (typeof APP_DATA !== "undefined" && APP_DATA.config && APP_DATA.config.passPriceUsd) ? APP_DATA.config.passPriceUsd : 10;
-      unlockBtn.textContent = isPending ? `⏳ Pase Pendiente (US$ ${priceUsd})` : `⭐ Activar Guía (US$ ${priceUsd})`;
+      unlockBtn.textContent = isPending ? `⏳ Pendiente (US$ ${priceUsd})` : `⭐ VIP (US$ ${priceUsd})`;
       if (isPending) {
         unlockBtn.style.background = "#f59e0b";
         unlockBtn.style.color = "#0f172a";
@@ -3443,18 +3443,25 @@ function speakMochuResponse(text) {
     const orb = document.getElementById("ai-orb-visualizer");
     utterance.onstart = () => {
       if (orb) orb.classList.add("speaking");
+      const fOrb = document.getElementById("mochu-floating-orb");
+      if (fOrb) { fOrb.classList.add("orb-speaking"); fOrb.classList.remove("orb-idle"); }
       const status = document.getElementById("ai-status-text");
       if (status) status.textContent = "Mochu está hablando...";
     };
 
     utterance.onend = () => {
       if (orb) orb.classList.remove("speaking");
+      const fOrb = document.getElementById("mochu-floating-orb");
+      if (fOrb) fOrb.classList.remove("orb-speaking");
+      if (typeof resetMochuOrbIdleTimer === "function") resetMochuOrbIdleTimer();
       const status = document.getElementById("ai-status-text");
       if (status) status.textContent = "Asistente activo • Habla y escucha";
     };
 
     utterance.onerror = () => {
       if (orb) orb.classList.remove("speaking");
+      const fOrb = document.getElementById("mochu-floating-orb");
+      if (fOrb) fOrb.classList.remove("orb-speaking");
     };
 
     window.speechSynthesis.speak(utterance);
@@ -3470,18 +3477,25 @@ function openMochuAiAssistant() {
     const inp = document.getElementById("ai-user-input");
     if (inp) setTimeout(() => inp.focus(), 250);
   }
+  const floatOrb = document.getElementById("mochu-floating-orb");
+  if (floatOrb) floatOrb.classList.add("orb-hidden");
 }
 
-function closeMochuAiAssistant() {
+function closeMochuAiAssistant(keepSpeech = false) {
   const modal = document.getElementById("mochu-ai-modal");
   if (modal) {
     modal.classList.remove("active");
+  }
+  const floatOrb = document.getElementById("mochu-floating-orb");
+  if (floatOrb) {
+    floatOrb.classList.remove("orb-hidden");
+    if (typeof resetMochuOrbIdleTimer === "function") resetMochuOrbIdleTimer();
   }
   if (mochuSpeechRecognition) {
     try { mochuSpeechRecognition.stop(); } catch(e){}
     mochuSpeechRecognition = null;
   }
-  if (window.speechSynthesis) {
+  if (!keepSpeech && window.speechSynthesis) {
     window.speechSynthesis.cancel();
   }
 }
@@ -3856,7 +3870,7 @@ function toggleMochuVoiceRecognition() {
 
 // ==================== FUNCIONES DE CONTROL DE JARVIS SOBRE LA APP ====================
 function jarvisViewOnMap(placeId) {
-  closeMochuAiAssistant();
+  closeMochuAiAssistant(true);
   const places = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
   const p = places.find(item => item.id === placeId);
   if (p) {
@@ -3865,7 +3879,7 @@ function jarvisViewOnMap(placeId) {
 }
 
 function jarvisNavigateToPlace(placeId) {
-  closeMochuAiAssistant();
+  closeMochuAiAssistant(true);
   const places = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
   const p = places.find(item => item.id === placeId);
   if (p) {
@@ -3875,7 +3889,7 @@ function jarvisNavigateToPlace(placeId) {
 }
 
 function jarvisFilterCategory(catId) {
-  closeMochuAiAssistant();
+  closeMochuAiAssistant(true);
   state.activeCategory = catId;
   document.querySelectorAll(".filter-chip").forEach(c => {
     c.classList.toggle("active", c.dataset.category === catId);
@@ -3884,7 +3898,7 @@ function jarvisFilterCategory(catId) {
 }
 
 function jarvisActivateRainMode() {
-  closeMochuAiAssistant();
+  closeMochuAiAssistant(true);
   state.isRainyFilterActive = true;
   const btn = document.getElementById("btn-toggle-rainy");
   if (btn) btn.classList.add("active");
@@ -3892,7 +3906,7 @@ function jarvisActivateRainMode() {
 }
 
 function jarvisActivateSafetyMode() {
-  closeMochuAiAssistant();
+  closeMochuAiAssistant(true);
   state.safetyVisible = true;
   if (state.safetyLayerGroup && state.map && !state.map.hasLayer(state.safetyLayerGroup)) {
     state.map.addLayer(state.safetyLayerGroup);
@@ -3905,11 +3919,345 @@ function jarvisActivateSafetyMode() {
 }
 
 function jarvisLocateNearby() {
-  closeMochuAiAssistant();
+  closeMochuAiAssistant(true);
   locateUser(false);
   state.activeCategory = "nearby";
   document.querySelectorAll(".filter-chip").forEach(c => {
     c.classList.toggle("active", c.dataset.category === "nearby");
   });
   renderMarkers();
+}
+
+// ==================== ORBE FLOTANTE ARRASTRABLE APPLE INTELLIGENCE (ASSISTIVETOUCH + SIRI) ====================
+let mochuOrbIdleTimer = null;
+let mochuOrbBubbleTimer = null;
+let mochuDirectVoiceRecognition = null;
+let mochuOrbInitialized = false;
+
+function showMochuOrbBubble(text, durationMs = 3600) {
+  const bubble = document.getElementById("mochu-orb-bubble");
+  const orb = document.getElementById("mochu-floating-orb");
+  if (!bubble) return;
+  bubble.textContent = text;
+  bubble.classList.add("visible");
+  if (orb) orb.classList.remove("orb-idle");
+  if (mochuOrbBubbleTimer) clearTimeout(mochuOrbBubbleTimer);
+  if (durationMs > 0) {
+    mochuOrbBubbleTimer = setTimeout(() => {
+      bubble.classList.remove("visible");
+      resetMochuOrbIdleTimer();
+    }, durationMs);
+  }
+}
+
+function hideMochuOrbBubble() {
+  const bubble = document.getElementById("mochu-orb-bubble");
+  if (bubble) bubble.classList.remove("visible");
+  if (mochuOrbBubbleTimer) clearTimeout(mochuOrbBubbleTimer);
+}
+
+function resetMochuOrbIdleTimer() {
+  const orb = document.getElementById("mochu-floating-orb");
+  if (!orb) return;
+  orb.classList.remove("orb-idle");
+  if (mochuOrbIdleTimer) clearTimeout(mochuOrbIdleTimer);
+  mochuOrbIdleTimer = setTimeout(() => {
+    if (
+      !orb.classList.contains("orb-dragging") &&
+      !orb.classList.contains("orb-listening") &&
+      !orb.classList.contains("orb-speaking")
+    ) {
+      orb.classList.add("orb-idle");
+    }
+  }, 4200);
+}
+
+function stopDirectOrbVoice() {
+  const orb = document.getElementById("mochu-floating-orb");
+  if (mochuDirectVoiceRecognition) {
+    try { mochuDirectVoiceRecognition.stop(); } catch (e) {}
+    mochuDirectVoiceRecognition = null;
+  }
+  if (orb) orb.classList.remove("orb-listening");
+  hideMochuOrbBubble();
+  resetMochuOrbIdleTimer();
+}
+
+function startDirectOrbVoice() {
+  const orb = document.getElementById("mochu-floating-orb");
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (mochuDirectVoiceRecognition) {
+    stopDirectOrbVoice();
+    return;
+  }
+
+  if (!SpeechRecognition) {
+    openMochuAiAssistant();
+    return;
+  }
+
+  // Cortar cualquier audio anterior
+  if (window.speechSynthesis) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+
+  try {
+    if (navigator.vibrate) navigator.vibrate(25);
+  } catch (e) {}
+
+  try {
+    mochuDirectVoiceRecognition = new SpeechRecognition();
+    const lang = state.currentLang === "en" ? "en-US" : (state.currentLang === "pt" ? "pt-BR" : "es-AR");
+    mochuDirectVoiceRecognition.lang = lang;
+    mochuDirectVoiceRecognition.interimResults = false;
+    mochuDirectVoiceRecognition.maxAlternatives = 1;
+
+    mochuDirectVoiceRecognition.onstart = () => {
+      if (orb) {
+        orb.classList.remove("orb-idle");
+        orb.classList.add("orb-listening");
+      }
+      const promptMsg = state.currentLang === "en"
+        ? "🎙️ Listening..."
+        : (state.currentLang === "pt" ? "🎙️ Ouvindo..." : "🎙️ Te escucho...");
+      showMochuOrbBubble(promptMsg, 0);
+    };
+
+    mochuDirectVoiceRecognition.onresult = (event) => {
+      const transcript = event.results[0][0].transcript;
+      if (orb) orb.classList.remove("orb-listening");
+      mochuDirectVoiceRecognition = null;
+
+      // Guardar en el historial del chat en segundo plano
+      appendAiChatMessage("user", transcript);
+      const responseData = generateMochuAiResponse(transcript);
+      appendAiChatMessage("bot", responseData.html);
+
+      // Extraer mensaje breve para la cápsula flotante sobre el mapa
+      const badgeMatch = responseData.html.match(/class="ai-command-badge">([^<]+)</);
+      const bubbleMsg = badgeMatch
+        ? badgeMatch[1].trim()
+        : ("✨ " + transcript.slice(0, 32));
+      showMochuOrbBubble(bubbleMsg, 4400);
+
+      // Si no disparó una acción automática en el mapa (ej. "Organizame el día"), abrimos el chat para ver las tarjetas
+      const hasAutoAction = !!badgeMatch;
+      if (!hasAutoAction) {
+        setTimeout(() => openMochuAiAssistant(), 350);
+      }
+
+      speakMochuResponse(responseData.speechText || responseData.html);
+    };
+
+    mochuDirectVoiceRecognition.onerror = () => {
+      if (orb) orb.classList.remove("orb-listening");
+      mochuDirectVoiceRecognition = null;
+      showMochuOrbBubble("🎙️ Tocá para escribir o reintentá", 2600);
+    };
+
+    mochuDirectVoiceRecognition.onend = () => {
+      if (orb) orb.classList.remove("orb-listening");
+      mochuDirectVoiceRecognition = null;
+    };
+
+    mochuDirectVoiceRecognition.start();
+  } catch (err) {
+    console.warn("Error voz directa orbe:", err);
+    if (orb) orb.classList.remove("orb-listening");
+    mochuDirectVoiceRecognition = null;
+    openMochuAiAssistant();
+  }
+}
+
+function initMochuFloatingOrb() {
+  if (mochuOrbInitialized) return;
+  const orb = document.getElementById("mochu-floating-orb");
+  if (!orb) return;
+  mochuOrbInitialized = true;
+
+  const ORB_SIZE = 58;
+  const EDGE_MARGIN = 10;
+  const TOP_MIN = 112;
+  const BOTTOM_SAFE = 78;
+
+  function clampPosition(x, y) {
+    const maxX = Math.max(EDGE_MARGIN, window.innerWidth - ORB_SIZE - EDGE_MARGIN);
+    const maxY = Math.max(TOP_MIN, window.innerHeight - ORB_SIZE - BOTTOM_SAFE);
+    return {
+      x: Math.min(Math.max(EDGE_MARGIN, x), maxX),
+      y: Math.min(Math.max(TOP_MIN, y), maxY)
+    };
+  }
+
+  function applyOrbSide(side) {
+    orb.classList.toggle("side-left", side === "left");
+    orb.classList.toggle("side-right", side !== "left");
+  }
+
+  function placeOrb(x, y, side, animate) {
+    const pos = clampPosition(x, y);
+    if (animate) {
+      orb.classList.add("orb-snapping");
+    } else {
+      orb.classList.remove("orb-snapping");
+    }
+    orb.style.left = pos.x + "px";
+    orb.style.top = pos.y + "px";
+    applyOrbSide(side);
+  }
+
+  function restoreOrbPosition() {
+    let side = "right";
+    let yRatio = 0.66;
+    try {
+      const saved = JSON.parse(localStorage.getItem("mochu_orb_pos") || "null");
+      if (saved && (saved.side === "left" || saved.side === "right") && typeof saved.yRatio === "number") {
+        side = saved.side;
+        yRatio = saved.yRatio;
+      }
+    } catch (e) {}
+
+    const targetX = side === "left" ? EDGE_MARGIN : (window.innerWidth - ORB_SIZE - EDGE_MARGIN);
+    const targetY = window.innerHeight * yRatio;
+    placeOrb(targetX, targetY, side, false);
+  }
+
+  restoreOrbPosition();
+  resetMochuOrbIdleTimer();
+
+  // Tip discreto de bienvenida la primera vez para descubrir el modo Walkie-Talkie
+  try {
+    if (!localStorage.getItem("mochu_orb_hint_seen")) {
+      setTimeout(() => {
+        if (!document.getElementById("mochu-ai-modal")?.classList.contains("active")) {
+          showMochuOrbBubble("✨ Tocá o mantené para hablar", 4500);
+        }
+        localStorage.setItem("mochu_orb_hint_seen", "1");
+      }, 1800);
+    }
+  } catch (e) {}
+
+  let isPointerDown = false;
+  let hasDragged = false;
+  let longPressTriggered = false;
+  let longPressTimer = null;
+  let startX = 0;
+  let startY = 0;
+  let origLeft = 0;
+  let origTop = 0;
+
+  orb.addEventListener("pointerdown", (e) => {
+    if (e.button && e.button !== 0) return;
+    isPointerDown = true;
+    hasDragged = false;
+    longPressTriggered = false;
+
+    const rect = orb.getBoundingClientRect();
+    startX = e.clientX;
+    startY = e.clientY;
+    origLeft = rect.left;
+    origTop = rect.top;
+
+    orb.classList.remove("orb-snapping");
+    orb.classList.remove("orb-idle");
+    if (mochuOrbIdleTimer) clearTimeout(mochuOrbIdleTimer);
+
+    try { orb.setPointerCapture(e.pointerId); } catch (err) {}
+
+    // Mantener presionado 420ms -> Modo Siri / Walkie-Talkie directo sobre el mapa
+    longPressTimer = setTimeout(() => {
+      if (isPointerDown && !hasDragged) {
+        longPressTriggered = true;
+        startDirectOrbVoice();
+      }
+    }, 420);
+  });
+
+  orb.addEventListener("pointermove", (e) => {
+    if (!isPointerDown) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+
+    if (!hasDragged && Math.hypot(dx, dy) > 8) {
+      hasDragged = true;
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+      orb.classList.add("orb-dragging");
+      hideMochuOrbBubble();
+    }
+
+    if (hasDragged) {
+      const next = clampPosition(origLeft + dx, origTop + dy);
+      orb.style.left = next.x + "px";
+      orb.style.top = next.y + "px";
+    }
+  });
+
+  function finishPointerInteraction(e) {
+    if (!isPointerDown) return;
+    isPointerDown = false;
+
+    if (longPressTimer) {
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
+    }
+
+    try { orb.releasePointerCapture(e.pointerId); } catch (err) {}
+    orb.classList.remove("orb-dragging");
+
+    if (hasDragged) {
+      // Imantado magnético al borde izquierdo o derecho más cercano
+      const rect = orb.getBoundingClientRect();
+      const centerX = rect.left + ORB_SIZE / 2;
+      const side = centerX < window.innerWidth / 2 ? "left" : "right";
+      const snapX = side === "left" ? EDGE_MARGIN : (window.innerWidth - ORB_SIZE - EDGE_MARGIN);
+      const snapY = rect.top;
+
+      placeOrb(snapX, snapY, side, true);
+
+      try {
+        localStorage.setItem("mochu_orb_pos", JSON.stringify({
+          side,
+          yRatio: Math.max(0.15, Math.min(0.82, snapY / window.innerHeight))
+        }));
+      } catch (err) {}
+
+      resetMochuOrbIdleTimer();
+    } else if (!longPressTriggered) {
+      // Toque corto: si está escuchando lo frena; si no, abre Mochu Copilot
+      if (mochuDirectVoiceRecognition) {
+        stopDirectOrbVoice();
+      } else {
+        openMochuAiAssistant();
+      }
+    }
+  }
+
+  orb.addEventListener("pointerup", finishPointerInteraction);
+  orb.addEventListener("pointercancel", finishPointerInteraction);
+
+  // Soporte teclado (Enter / Space)
+  orb.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openMochuAiAssistant();
+    }
+  });
+
+  // Mantener dentro de pantalla al girar el celular o cambiar tamaño
+  window.addEventListener("resize", () => {
+    const side = orb.classList.contains("side-left") ? "left" : "right";
+    const rect = orb.getBoundingClientRect();
+    const targetX = side === "left" ? EDGE_MARGIN : (window.innerWidth - ORB_SIZE - EDGE_MARGIN);
+    placeOrb(targetX, rect.top, side, false);
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initMochuFloatingOrb);
+} else {
+  initMochuFloatingOrb();
 }

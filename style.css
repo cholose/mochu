@@ -3205,7 +3205,7 @@ body {
 
 /* Mochu AI Modal: Drawer deslizable suave desde abajo, no tapa todo el mapa */
 #mochu-ai-modal.modal-overlay {
-  position: absolute !important;
+  position: fixed !important;
   inset: 0 !important;
   background: rgba(0, 0, 0, 0.45) !important;
   backdrop-filter: blur(4px) !important;
@@ -3267,119 +3267,340 @@ body {
 }
 
 
-/* ==================== BARRA FLOTANTE MOCHU AI (DISCRETA ESTILO APPLE MAPS) ==================== */
+/* ==================== ORBE FLOTANTE APPLE INTELLIGENCE + HEADER COMPACTO ==================== */
+
+/* Header mobile ultra limpio en 1 sola línea */
+@media (max-width: 600px) {
+  .header-top-row {
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+  }
+  .brand-section h1 {
+    font-size: 0.9rem !important;
+    white-space: nowrap !important;
+    letter-spacing: -0.2px;
+  }
+  .btn-unlock-pill {
+    white-space: nowrap !important;
+    padding: 5px 9px !important;
+    font-size: 0.68rem !important;
+    margin-top: 0 !important;
+    flex-shrink: 0 !important;
+    line-height: 1.1 !important;
+  }
+  .vip-active-pill {
+    white-space: nowrap !important;
+    margin-top: 0 !important;
+    font-size: 0.68rem !important;
+    flex-shrink: 0 !important;
+  }
+  .lang-switch {
+    flex-shrink: 0 !important;
+    padding: 2px !important;
+    gap: 2px !important;
+  }
+  .lang-btn {
+    padding: 3px 5px !important;
+    font-size: 0.78rem !important;
+  }
+}
+
+/* Asegurar que no quede rastro de la barra inferior vieja */
 .mochu-floating-pill-bar {
+  display: none !important;
+}
+
+/* Orbe Flotante Global (AssistiveTouch + Apple Intelligence) */
+.mochu-floating-orb {
+  position: fixed;
+  top: 66vh;
+  left: calc(100vw - 68px);
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  z-index: 2200;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 1;
+  will-change: left, top, transform, opacity;
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  --idle-peek: 10px;
+}
+
+.mochu-floating-orb.side-left {
+  --idle-peek: -10px;
+}
+
+.mochu-floating-orb.side-right {
+  --idle-peek: 10px;
+}
+
+/* Transición magnética elástica al soltar (Snap to Edge) */
+.mochu-floating-orb.orb-snapping {
+  transition:
+    left 0.44s cubic-bezier(0.34, 1.38, 0.64, 1),
+    top 0.44s cubic-bezier(0.34, 1.38, 0.64, 1),
+    opacity 0.3s ease,
+    transform 0.3s ease;
+}
+
+/* Arrastrando con el dedo (60fps sin lag) */
+.mochu-floating-orb.orb-dragging {
+  cursor: grabbing;
+  transition: transform 0.12s ease !important;
+  transform: scale(1.08) !important;
+  opacity: 1 !important;
+}
+
+/* Modo Fantasma en reposo (igual a AssistiveTouch de iPhone) */
+.mochu-floating-orb.orb-idle:not(.orb-listening):not(.orb-speaking):not(.orb-dragging) {
+  opacity: 0.78;
+  transform: translateX(var(--idle-peek)) scale(0.92);
+}
+
+.mochu-floating-orb:hover {
+  opacity: 1;
+  transform: scale(1.05);
+}
+
+/* Oculto cuando el chat modal está abierto */
+.mochu-floating-orb.orb-hidden {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: scale(0.5) !important;
+}
+
+/* Halo ambiental difuso Apple Intelligence */
+.orb-ambient-glow {
   position: absolute;
-  bottom: 22px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: calc(100% - 32px);
-  max-width: 440px;
-  background: rgba(15, 23, 42, 0.88);
+  inset: -7px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(56, 189, 248, 0.75),
+    rgba(129, 140, 248, 0.8),
+    rgba(192, 132, 252, 0.85),
+    rgba(236, 72, 153, 0.7),
+    rgba(56, 189, 248, 0.75)
+  );
+  filter: blur(10px);
+  opacity: 0.72;
+  animation: mochuOrbSpin 5.5s linear infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Anillo luminoso giratorio nítido */
+.orb-conic-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  padding: 2.5px;
+  background: conic-gradient(
+    from 0deg,
+    #38bdf8 0%,
+    #818cf8 28%,
+    #c084fc 55%,
+    #f472b6 78%,
+    #38bdf8 100%
+  );
+  box-shadow:
+    0 10px 26px rgba(2, 6, 23, 0.55),
+    0 0 18px rgba(129, 140, 248, 0.45);
+  animation: mochuOrbSpin 4.2s linear infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Esfera de cristal oscuro Apple Intelligence */
+.orb-glass-core {
+  position: relative;
+  width: calc(100% - 5px);
+  height: calc(100% - 5px);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 30% 26%,
+    #312e81 0%,
+    #1e1b4b 45%,
+    #090d1f 100%
+  );
+  box-shadow:
+    inset 0 2px 6px rgba(255, 255, 255, 0.32),
+    inset 0 -4px 10px rgba(56, 189, 248, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Brillo especular de vidrio arriba a la izquierda */
+.orb-specular {
+  position: absolute;
+  top: 4px;
+  left: 9px;
+  width: 24px;
+  height: 11px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0));
+  transform: rotate(-18deg);
+  pointer-events: none;
+}
+
+/* Destellos SVG */
+.orb-sparkles-svg {
+  width: 27px;
+  height: 27px;
+  filter: drop-shadow(0 0 6px rgba(165, 180, 252, 0.85));
+  transition: transform 0.25s ease, opacity 0.2s ease;
+}
+
+/* Ondas de voz (ocultas por defecto, visibles al escuchar/hablar) */
+.orb-wave-bars {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 22px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.orb-wave-bars span {
+  width: 3.5px;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #7dd3fc, #f0abfc);
+  box-shadow: 0 0 8px rgba(125, 211, 252, 0.8);
+}
+
+/* Onda expansiva en modo escucha */
+.orb-ripple-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid rgba(56, 189, 248, 0.85);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ESTADO: Escuchando (Walkie-Talkie / Siri) */
+.mochu-floating-orb.orb-listening {
+  transform: scale(1.16) !important;
+  opacity: 1 !important;
+}
+
+.mochu-floating-orb.orb-listening .orb-conic-ring,
+.mochu-floating-orb.orb-listening .orb-ambient-glow {
+  animation-duration: 1.2s;
+  opacity: 1;
+}
+
+.mochu-floating-orb.orb-listening .orb-ripple-ring {
+  animation: mochuOrbRipple 1.25s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.mochu-floating-orb.orb-listening .orb-sparkles-svg,
+.mochu-floating-orb.orb-speaking .orb-sparkles-svg {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+.mochu-floating-orb.orb-listening .orb-wave-bars,
+.mochu-floating-orb.orb-speaking .orb-wave-bars {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.mochu-floating-orb.orb-listening .orb-wave-bars span,
+.mochu-floating-orb.orb-speaking .orb-wave-bars span {
+  animation: mochuWaveBounce 0.7s ease-in-out infinite alternate;
+}
+
+.orb-wave-bars span:nth-child(1) { animation-delay: 0s; }
+.orb-wave-bars span:nth-child(2) { animation-delay: 0.15s; }
+.orb-wave-bars span:nth-child(3) { animation-delay: 0.3s; }
+.orb-wave-bars span:nth-child(4) { animation-delay: 0.12s; }
+
+/* ESTADO: Hablando (TTS) */
+.mochu-floating-orb.orb-speaking {
+  transform: scale(1.08) !important;
+  opacity: 1 !important;
+}
+
+.mochu-floating-orb.orb-speaking .orb-ambient-glow {
+  animation-duration: 2s;
+  opacity: 0.95;
+}
+
+/* Cápsula flotante estilo Dynamic Island junto al orbe */
+.mochu-orb-bubble {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%) scale(0.92);
+  background: rgba(15, 23, 42, 0.92);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(168, 85, 247, 0.45);
-  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6), 0 0 20px rgba(168, 85, 247, 0.25);
-  border-radius: 999px;
-  padding: 8px 14px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  z-index: 1100;
-  cursor: pointer;
-  user-select: none;
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.mochu-floating-pill-bar:hover {
-  transform: translateX(-50%) translateY(-2px);
-  border-color: rgba(168, 85, 247, 0.75);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7), 0 0 28px rgba(168, 85, 247, 0.4);
-}
-
-.mochu-floating-pill-bar:active {
-  transform: translateX(-50%) scale(0.98);
-}
-
-.pill-mic-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: rgba(168, 85, 247, 0.2);
-  border: 1px solid rgba(168, 85, 247, 0.5);
-  color: #fff;
-  font-size: 1.05rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.2s ease, transform 0.2s ease;
-}
-
-.pill-mic-btn:hover {
-  background: #a855f7;
-  transform: scale(1.08);
-}
-
-.pill-orb-badge {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #c084fc 0%, #7c3aed 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.92rem;
-  flex-shrink: 0;
-  box-shadow: 0 0 12px rgba(192, 132, 252, 0.65);
-  animation: pulseAiOrb 2.2s infinite ease-in-out;
-}
-
-@keyframes pulseAiOrb {
-  0%, 100% {
-    transform: scale(1);
-    box-shadow: 0 0 10px rgba(192, 132, 252, 0.5);
-  }
-  50% {
-    transform: scale(1.1);
-    box-shadow: 0 0 20px rgba(192, 132, 252, 0.85);
-  }
-}
-
-.pill-text-area {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  line-height: 1.25;
-}
-
-.pill-headline {
-  font-size: 0.82rem;
-  font-weight: 800;
+  border: 1px solid rgba(129, 140, 248, 0.55);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 16px rgba(56, 189, 248, 0.25);
   color: #f8fafc;
-  letter-spacing: 0.3px;
-}
-
-.pill-subline {
-  font-size: 0.72rem;
-  color: #94a3b8;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.3;
+  padding: 8px 13px;
+  border-radius: 16px;
   white-space: nowrap;
+  max-width: 225px;
   overflow: hidden;
   text-overflow: ellipsis;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 3;
 }
 
-.pill-action-arrow {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.85rem;
-  color: #c084fc;
-  flex-shrink: 0;
+.mochu-floating-orb.side-right .mochu-orb-bubble {
+  right: 68px;
+  left: auto;
+}
+
+.mochu-floating-orb.side-left .mochu-orb-bubble {
+  left: 68px;
+  right: auto;
+}
+
+.mochu-orb-bubble.visible {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+}
+
+@keyframes mochuOrbSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes mochuOrbRipple {
+  0% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+@keyframes mochuWaveBounce {
+  0% { height: 6px; }
+  100% { height: 21px; }
 }
