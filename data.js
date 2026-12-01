@@ -301,9 +301,9 @@ const APP_DATA = {
       "category": "tango",
       "name": "Madero Tango",
       "neighborhood": "Puerto Madero",
-      "address": "",
-      "lat": -34.6144,
-      "lng": -58.3622,
+      "address": "Madero Tango",
+      "lat": -34.623701,
+      "lng": -58.3638,
       "price": "$$",
       "tag": "Cena Show + Vista al Río",
       "image": "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=600&auto=format&fit=crop&q=80",
@@ -312,8 +312,8 @@ const APP_DATA = {
       "active": 1,
       "tips": {
         "es": "Show moderno con vista panorámica a los diques de Puerto Madero. Ideal parejas y familias. Incluye traslado.",
-        "en": "Modern musical tango show with panoramic views of the docks. Includes dinner, wine, and optional hotel pickup.",
-        "pt": "Show moderno com vista panorâmica dos diques de Puerto Madero. Inclui jantar, vinho e traslado opcional."
+        "en": "Show moderno con vista panorámica a los diques de Puerto Madero. Ideal parejas y familias. Incluye traslado.",
+        "pt": "Show moderno con vista panorámica a los diques de Puerto Madero. Ideal parejas y familias. Incluye traslado."
       }
     },
     {
@@ -1873,5 +1873,5 @@ const APP_DATA = {
       "is_active": 1
     }
   ],
-  "version": "20261124_1796162038645"
+  "version": "20261124_1796169568084"
 };
