@@ -18,7 +18,7 @@ const APP_DATA = {
     {
       "id": "place_mx530w7c",
       "category": "other",
-      "name": "ovelico",
+      "name": "Obelisco",
       "neighborhood": "Monserrat",
       "address": "Obelisco",
       "lat": -34.603709,
@@ -1586,5 +1586,5 @@ const APP_DATA = {
       "is_active": 1
     }
   ],
-  "version": "20261124_1796152842275"
+  "version": "20261124_1796152905987"
 };
