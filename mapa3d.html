@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Mochu 3D — Mapa de Experiencias (MapLibre GL)</title>
+  <meta name="theme-color" content="#0f172a">
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <style>
+    :root {
+      --glass-bg: rgba(15, 23, 42, 0.84);
+      --glass-light: rgba(255, 255, 255, 0.92);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --accent: #38bdf8;
+      --purple: #a855f7;
+      --green: #10b981;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0f172a;
+      color: var(--text-main);
+    }
+
+    #map {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Ocultar controles default intrusivos y estilizar atribución */
+    .maplibregl-ctrl-bottom-left,
+    .maplibregl-ctrl-bottom-right {
+      opacity: 0.65;
+      font-size: 10px !important;
+    }
+
+    /* ==================== BARRA SUPERIOR FLOTANTE ESTILO APPLE MAPS ==================== */
+    .top-hud {
+      position: fixed;
+      top: calc(10px + env(safe-area-inset-top, 0px));
+      left: 12px;
+      right: 12px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .btn-back-app {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      color: #fff;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      flex-shrink: 0;
+      transition: transform 0.18s ease;
+    }
+
+    .btn-back-app:active { transform: scale(0.92); }
+
+    .search-pill {
+      flex: 1;
+      height: 44px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .search-pill input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 500;
+      min-width: 0;
+    }
+
+    .search-pill input::placeholder { color: #94a3b8; }
+
+    .btn-clear-q {
+      background: rgba(255, 255, 255, 0.14);
+      border: none;
+      color: #fff;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 0.72rem;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .beta-badge {
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #090d16;
+      font-size: 0.65rem;
+      font-weight: 900;
+      padding: 3px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.4px;
+      flex-shrink: 0;
+    }
+
+    /* Chips de categoría */
+    .filter-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      padding: 2px 2px 4px 2px;
+      pointer-events: auto;
+    }
+
+    .filter-strip::-webkit-scrollbar { display: none; }
+
+    .chip-3d {
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #e2e8f0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .chip-3d.active {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: rgba(255, 255, 255, 0.35);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.4);
+    }
+
+    /* ==================== CONTROLES LATERALES DISCRETOS (ESTILOS + 3D + GPS) ==================== */
+    .side-controls {
+      position: fixed;
+      right: 12px;
+      top: calc(122px + env(safe-area-inset-top, 0px));
+      z-index: 18;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .map-fab {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+      transition: transform 0.18s ease, background 0.2s ease;
+    }
+
+    .map-fab:active { transform: scale(0.9); }
+
+    .map-fab.active-3d {
+      background: linear-gradient(135deg, #0284c7, #6366f1);
+      border-color: rgba(125, 211, 252, 0.65);
+    }
+
+    /* Selector flotante de estilos (comparador) */
+    .style-switcher {
+      position: fixed;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      left: 12px;
+      z-index: 18;
+      display: flex;
+      gap: 5px;
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      padding: 4px;
+      border-radius: 999px;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    .style-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .style-btn.active {
+      background: #fff;
+      color: #0f172a;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    /* ==================== PINES PERSONALIZADOS MOCHU 3D ==================== */
+    .mochu-pin {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .mochu-pin:hover,
+    .mochu-pin.selected {
+      transform: scale(1.22) translateY(-4px);
+      z-index: 50 !important;
+    }
+
+    .mochu-pin-head {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2.5px solid #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.05rem;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(0, 0, 0, 0.12);
+      position: relative;
+    }
+
+    .mochu-pin-tail {
+      width: 0;
+      height: 0;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-top: 7px solid #ffffff;
+      margin-top: -1px;
+      filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.3));
+    }
+
+    .mochu-pin-label {
+      margin-top: 2px;
+      background: rgba(15, 23, 42, 0.88);
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+
+    .mochu-pin.selected .mochu-pin-head {
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.5), 0 10px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Punto azul GPS estilo iOS */
+    .user-gps-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 8px rgba(37, 99, 235, 0.25), 0 4px 12px rgba(0, 0, 0, 0.35);
+      animation: gpsPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes gpsPulse {
+      0%, 100% { box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.28), 0 4px 12px rgba(0, 0, 0, 0.35); }
+      50% { box-shadow: 0 0 0 14px rgba(37, 99, 235, 0.08), 0 4px 12px rgba(0, 0, 0, 0.35); }
+    }
+
+    /* ==================== PANEL DE RUTA FLOTANTE ==================== */
+    .route-toast {
+      position: fixed;
+      top: calc(118px + env(safe-area-inset-top, 0px));
+      left: 12px;
+      right: 66px;
+      max-width: 380px;
+      z-index: 22;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .route-toast.visible { display: flex; }
+
+    .route-toast-close {
+      background: rgba(255, 255, 255, 0.12);
+      border: none;
+      color: #fff;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* ==================== TARJETA INFERIOR PREMIUM (BOTTOM SHEET) ==================== */
+    .place-sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      transform: translateY(110%);
+      transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .place-sheet.open {
+      transform: translateY(0);
+    }
+
+    .place-sheet-card {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 500px;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 26px 26px 0 0;
+      padding: 10px 16px calc(18px + env(safe-area-inset-bottom, 0px)) 16px;
+      box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.6);
+      max-height: 54dvh;
+      overflow-y: auto;
+    }
+
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.25);
+      margin: 0 auto 12px auto;
+    }
+
+    .sheet-top {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .sheet-thumb {
+      width: 82px;
+      height: 82px;
+      border-radius: 16px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .sheet-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .sheet-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .sheet-tag {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .sheet-price {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #34d399;
+    }
+
+    .sheet-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.2;
+      margin-bottom: 3px;
+    }
+
+    .sheet-meta {
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    .sheet-close {
+      align-self: flex-start;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sheet-tip {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: #e2e8f0;
+      margin-bottom: 12px;
+    }
+
+    .sheet-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .sheet-btn {
+      border: none;
+      border-radius: 14px;
+      padding: 11px 12px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: transform 0.15s ease;
+    }
+
+    .sheet-btn:active { transform: scale(0.97); }
+
+    .sheet-btn.primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+    }
+
+    .sheet-btn.uber {
+      background: #000;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .sheet-btn.menu {
+      grid-column: 1 / -1;
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    /* ==================== MINI ORBE APPLE INTELLIGENCE ARRASTRABLE ==================== */
+    .orb-3d {
+      position: fixed;
+      right: 12px;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      transition: left 0.4s cubic-bezier(0.34, 1.38, 0.64, 1), top 0.4s cubic-bezier(0.34, 1.38, 0.64, 1), opacity 0.3s ease;
+    }
+
+    .orb-3d.dragging { transition: none; cursor: grabbing; }
+
+    .orb-3d-glow {
+      position: absolute;
+      inset: -5px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, #38bdf8, #818cf8, #c084fc, #ec4899, #38bdf8);
+      filter: blur(8px);
+      opacity: 0.72;
+      animation: spin3d 5s linear infinite;
+    }
+
+    .orb-3d-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, #38bdf8, #818cf8, #c084fc, #f472b6, #38bdf8);
+      animation: spin3d 4s linear infinite;
+    }
+
+    .orb-3d-core {
+      position: relative;
+      width: 49px;
+      height: 49px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #312e81, #1e1b4b 50%, #090d1f 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.3);
+      z-index: 2;
+    }
+
+    @keyframes spin3d {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- MAPA VECTORIAL 3D (MAPLIBRE GL JS) -->
+  <div id="map"></div>
+
+  <!-- HUD SUPERIOR LIMPIO -->
+  <div class="top-hud">
+    <div class="search-row">
+      <a href="index.html" class="btn-back-app" title="Volver a la app actual">←</a>
+      <div class="search-pill">
+        <span>🔍</span>
+        <input type="text" id="search-input" placeholder="Buscar parrilla, tango, café, barrio..." autocomplete="off">
+        <button type="button" id="btn-clear-q" class="btn-clear-q">✕</button>
+        <span class="beta-badge">3D LAB</span>
+      </div>
+    </div>
+
+    <div class="filter-strip" id="filter-strip">
+      <button class="chip-3d active" data-cat="all">🗺️ Todos</button>
+      <button class="chip-3d" data-cat="food">🥩 Parrillas</button>
+      <button class="chip-3d" data-cat="pizzeria">🍕 Pizzerías</button>
+      <button class="chip-3d" data-cat="tango">💃 Tango</button>
+      <button class="chip-3d" data-cat="cafes">☕ Cafés</button>
+      <button class="chip-3d" data-cat="culture">🏛️ Cultura</button>
+      <button class="chip-3d" data-cat="shopping">🛍️ Shoppings</button>
+      <button class="chip-3d" data-cat="bars">🍸 Bares</button>
+      <button class="chip-3d" data-cat="dessert">🍦 Postres</button>
+    </div>
+  </div>
+
+  <!-- PANEL DE RUTA ACTIVA -->
+  <div id="route-toast" class="route-toast">
+    <span style="font-size:1.25rem;">🚶</span>
+    <div style="flex:1; min-width:0;">
+      <div id="route-toast-title" style="font-size:0.84rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Ruta hacia...</div>
+      <div id="route-toast-sub" style="font-size:0.74rem; color:#38bdf8; font-weight:700;">Calculando...</div>
+    </div>
+    <button type="button" class="route-toast-close" onclick="clearRoute()">✕</button>
+  </div>
+
+  <!-- CONTROLES LATERALES DISCRETOS -->
+  <div class="side-controls">
+    <button type="button" id="btn-toggle-3d" class="map-fab active-3d" title="Cambiar vista 3D / 2D">3D</button>
+    <button type="button" id="btn-gps" class="map-fab" title="Mi ubicación">📍</button>
+    <button type="button" id="btn-reset-view" class="map-fab" title="Centrar Buenos Aires">🧭</button>
+  </div>
+
+  <!-- COMPARADOR DE ESTILOS GRATUITOS EN VIVO -->
+  <div class="style-switcher" id="style-switcher">
+    <button type="button" class="style-btn active" data-style="liberty">🏙️ Liberty 3D</button>
+    <button type="button" class="style-btn" data-style="positron">✨ Apple Clean</button>
+    <button type="button" class="style-btn" data-style="bright">🌿 Turístico</button>
+  </div>
+
+  <!-- ORBE FLOTANTE ARRASTRABLE DEMO (CONECTA CON APP PRINCIPAL) -->
+  <div id="orb-3d" class="orb-3d" title="Orbe Mochu — Arrastrame o tocame para volver a Mochu AI">
+    <div class="orb-3d-glow"></div>
+    <div class="orb-3d-ring"></div>
+    <div class="orb-3d-core">
+      <svg width="24" height="24" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="g3d" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#e0f2fe"/>
+            <stop offset="50%" stop-color="#a5b4fc"/>
+            <stop offset="100%" stop-color="#f0abfc"/>
+          </linearGradient>
+        </defs>
+        <path d="M12.5 3.2C13 8.1 14.9 10 19.8 10.5C14.9 11 13 12.9 12.5 17.8C12 12.9 10.1 11 5.2 10.5C10.1 10 12 8.1 12.5 3.2Z" fill="url(#g3d)"/>
+        <path d="M21 15.5C21.3 18.2 22.3 19.2 25 19.5C22.3 19.8 21.3 20.8 21 23.5C20.7 20.8 19.7 19.8 17 19.5C19.7 19.2 20.7 18.2 21 15.5Z" fill="#7dd3fc"/>
+        <circle cx="7.5" cy="21" r="1.4" fill="#f0abfc"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- TARJETA INFERIOR PREMIUM -->
+  <div id="place-sheet" class="place-sheet">
+    <div class="place-sheet-card">
+      <div class="sheet-handle"></div>
+      <div class="sheet-top">
+        <img id="sheet-img" class="sheet-thumb" src="" alt="">
+        <div class="sheet-info">
+          <div class="sheet-badges">
+            <span id="sheet-tag" class="sheet-tag">Recomendado</span>
+            <span id="sheet-price" class="sheet-price">$$</span>
+          </div>
+          <div id="sheet-title" class="sheet-title">Lugar</div>
+          <div id="sheet-meta" class="sheet-meta">Barrio • Buenos Aires</div>
+        </div>
+        <button type="button" class="sheet-close" onclick="closeSheet()">✕</button>
+      </div>
+      <div id="sheet-tip" class="sheet-tip">Tip del mozo</div>
+      <div class="sheet-actions">
+        <button type="button" class="sheet-btn primary" onclick="drawWalkingRoute()">🚶 Cómo llegar</button>
+        <a id="sheet-uber" class="sheet-btn uber" href="#" target="_blank" rel="noopener">🚗 Pedir Uber</a>
+        <a id="sheet-menu" class="sheet-btn menu" href="#" target="_blank" rel="noopener" style="display:none;">📖 Ver Carta / Menú</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="data.js?v=20261201_01"></script>
+  <script>
+    const STYLES = {
+      liberty: 'https://tiles.openfreemap.org/styles/liberty',
+      positron: 'https://tiles.openfreemap.org/styles/positron',
+      bright: 'https://tiles.openfreemap.org/styles/bright'
+    };
+
+    const CAT_META = {
+      food:     { icon: '🥩', color: '#f97316', label: 'Parrilla' },
+      pizzeria: { icon: '🍕', color: '#ef4444', label: 'Pizzería' },
+      tango:    { icon: '💃', color: '#a855f7', label: 'Tango' },
+      cafes:    { icon: '☕', color: '#d97706', label: 'Café Notable' },
+      culture:  { icon: '🏛️', color: '#3b82f6', label: 'Cultura' },
+      shopping: { icon: '🛍️', color: '#10b981', label: 'Shopping' },
+      bars:     { icon: '🍸', color: '#ec4899', label: 'Bar' },
+      dessert:  { icon: '🍦', color: '#06b6d4', label: 'Postre' }
+    };
+
+    const places = (typeof APP_DATA !== 'undefined' && APP_DATA.places)
+      ? APP_DATA.places.filter(p => p.active !== 0 && p.lat && p.lng)
+      : [];
+
+    let activeCategory = 'all';
+    let searchQuery = '';
+    let is3D = true;
+    let selectedPlace = null;
+    let markers = [];
+    let userLocation = null;
+    let userMarker = null;
+    let currentRouteGeoJson = null;
+
+    // Inicializar MapLibre GL JS centrado en Buenos Aires con perspectiva 3D
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: STYLES.liberty,
+      center: [-58.3955, -34.5955], // Centro entre Recoleta, Palermo y Obelisco
+      zoom: 13.8,
+      pitch: 52,
+      bearing: -16,
+      maxPitch: 75,
+      antialias: true
+    });
+
+    function addRouteLayerIfNeeded() {
+      if (!currentRouteGeoJson) return;
+      if (map.getSource('mochu-route')) {
+        map.getSource('mochu-route').setData(currentRouteGeoJson);
+        return;
+      }
+      map.addSource('mochu-route', {
+        type: 'geojson',
+        data: currentRouteGeoJson
+      });
+      map.addLayer({
+        id: 'mochu-route-glow',
+        type: 'line',
+        source: 'mochu-route',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': '#38bdf8',
+          'line-width': 10,
+          'line-opacity': 0.35
+        }
+      });
+      map.addLayer({
+        id: 'mochu-route-line',
+        type: 'line',
+        source: 'mochu-route',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': '#2563eb',
+          'line-width': 5
+        }
+      });
+    }
+
+    function enhance3DBuildings() {
+      // Si el estilo actual (ej. Positron / Bright) tiene capa de edificios sin extrusión 3D, la realzamos sutilmente
+      const layers = map.getStyle().layers || [];
+      const has3D = layers.some(l => l.type === 'fill-extrusion');
+      if (has3D) return;
+      const sourceId = map.getStyle().sources && map.getStyle().sources.openmaptiles ? 'openmaptiles' : null;
+      if (!sourceId) return;
+      try {
+        const labelLayer = layers.find(l => l.type === 'symbol' && l.layout && l.layout['text-field']);
+        map.addLayer({
+          id: 'mochu-3d-buildings',
+          source: sourceId,
+          'source-layer': 'building',
+          type: 'fill-extrusion',
+          minzoom: 14,
+          paint: {
+            'fill-extrusion-color': '#cbd5e1',
+            'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 12],
+            'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+            'fill-extrusion-opacity': 0.72
+          }
+        }, labelLayer ? labelLayer.id : undefined);
+      } catch (e) {}
+    }
+
+    map.on('load', () => {
+      enhance3DBuildings();
+      renderMarkers();
+    });
+
+    map.on('style.load', () => {
+      enhance3DBuildings();
+      addRouteLayerIfNeeded();
+    });
+
+    // Cerrar tarjeta al tocar el mapa vacío
+    map.on('click', (e) => {
+      if (e.originalEvent && e.originalEvent.target && e.originalEvent.target.closest('.mochu-pin')) return;
+      closeSheet();
+    });
+
+    function calcDistanceMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function renderMarkers() {
+      markers.forEach(m => m.marker.remove());
+      markers = [];
+
+      const q = searchQuery.toLowerCase().trim();
+      const filtered = places.filter(p => {
+        const matchCat = activeCategory === 'all' || p.category === activeCategory;
+        const matchText = !q ||
+          (p.name || '').toLowerCase().includes(q) ||
+          (p.neighborhood || '').toLowerCase().includes(q) ||
+          (p.tag || '').toLowerCase().includes(q) ||
+          ((p.tips && p.tips.es) || '').toLowerCase().includes(q);
+        return matchCat && matchText;
+      });
+
+      filtered.forEach(place => {
+        const meta = CAT_META[place.category] || { icon: '📍', color: '#38bdf8', label: 'Lugar' };
+
+        const el = document.createElement('div');
+        el.className = 'mochu-pin' + (selectedPlace && selectedPlace.id === place.id ? ' selected' : '');
+        el.innerHTML = `
+          <div class="mochu-pin-head" style="background:${meta.color};">${meta.icon}</div>
+          <div class="mochu-pin-tail"></div>
+          <div class="mochu-pin-label">${place.name}</div>
+        `;
+
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          selectPlace(place);
+        });
+
+        const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+          .setLngLat([place.lng, place.lat])
+          .addTo(map);
+
+        markers.push({ id: place.id, marker, el });
+      });
+    }
+
+    function selectPlace(place) {
+      selectedPlace = place;
+      markers.forEach(m => m.el.classList.toggle('selected', m.id === place.id));
+
+      const meta = CAT_META[place.category] || { icon: '📍', label: 'Buenos Aires' };
+      const img = document.getElementById('sheet-img');
+      img.src = place.image || 'https://images.unsplash.com/photo-1589909202802-8f4aadce1849?w=600';
+      img.onerror = () => { img.src = 'https://images.unsplash.com/photo-1589909202802-8f4aadce1849?w=600'; };
+
+      document.getElementById('sheet-tag').textContent = `${meta.icon} ${place.tag || meta.label}`;
+      document.getElementById('sheet-price').textContent = place.price || '$$';
+      document.getElementById('sheet-title').textContent = place.name;
+
+      let distText = '';
+      if (userLocation) {
+        const m = calcDistanceMeters(userLocation.lat, userLocation.lng, place.lat, place.lng);
+        distText = m < 1000 ? ` • a ${Math.round(m)}m` : ` • a ${(m / 1000).toFixed(1)} km`;
+      }
+      document.getElementById('sheet-meta').textContent = `${place.neighborhood || 'Buenos Aires'}${place.address ? ' • ' + place.address : ''}${distText}`;
+      document.getElementById('sheet-tip').textContent = (place.tips && place.tips.es) || 'Lugar destacado por los mozos locales de Buenos Aires.';
+
+      // Link directo a Uber
+      const uberUrl = `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=${place.lat}&dropoff[longitude]=${place.lng}&dropoff[nickname]=${encodeURIComponent(place.name)}`;
+      document.getElementById('sheet-uber').href = uberUrl;
+
+      const menuBtn = document.getElementById('sheet-menu');
+      if (place.menu_url) {
+        menuBtn.href = place.menu_url;
+        menuBtn.style.display = 'flex';
+      } else {
+        menuBtn.style.display = 'none';
+      }
+
+      document.getElementById('place-sheet').classList.add('open');
+
+      // Volar suavemente hacia el lugar en 3D desplazando un poco hacia arriba para que no quede detrás de la tarjeta
+      map.flyTo({
+        center: [place.lng, place.lat - 0.0022],
+        zoom: Math.max(map.getZoom(), 15.6),
+        pitch: is3D ? 58 : 0,
+        duration: 850,
+        essential: true
+      });
+    }
+
+    function closeSheet() {
+      document.getElementById('place-sheet').classList.remove('open');
+      markers.forEach(m => m.el.classList.remove('selected'));
+    }
+
+    async function drawWalkingRoute() {
+      if (!selectedPlace) return;
+      const origin = userLocation || { lat: -34.6037, lng: -58.3816 }; // Si no dio GPS, sale desde Obelisco
+      const toast = document.getElementById('route-toast');
+      document.getElementById('route-toast-title').textContent = `Camino hacia ${selectedPlace.name}`;
+      document.getElementById('route-toast-sub').textContent = userLocation ? 'Calculando ruta peatonal...' : 'Calculando desde Obelisco (activá 📍 para tu GPS)...';
+      toast.classList.add('visible');
+      closeSheet();
+
+      try {
+        const url = `https://router.project-osrm.org/route/v1/foot/${origin.lng},${origin.lat};${selectedPlace.lng},${selectedPlace.lat}?overview=full&geometries=geojson`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.routes && data.routes.length > 0) {
+          const r = data.routes[0];
+          const km = r.distance < 1000 ? `${Math.round(r.distance)} m` : `${(r.distance / 1000).toFixed(1)} km`;
+          const mins = Math.max(1, Math.round(r.duration / 60));
+          document.getElementById('route-toast-sub').textContent = `${km} • ~${mins} min caminando`;
+
+          currentRouteGeoJson = {
+            type: 'Feature',
+            geometry: r.geometry
+          };
+          addRouteLayerIfNeeded();
+
+          const bounds = new maplibregl.LngLatBounds();
+          r.geometry.coordinates.forEach(c => bounds.extend(c));
+          map.fitBounds(bounds, { padding: { top: 150, bottom: 90, left: 45, right: 45 }, pitch: is3D ? 48 : 0, duration: 900 });
+        }
+      } catch (e) {
+        document.getElementById('route-toast-sub').textContent = 'No se pudo calcular la ruta ahora';
+      }
+    }
+
+    function clearRoute() {
+      currentRouteGeoJson = null;
+      document.getElementById('route-toast').classList.remove('visible');
+      if (map.getLayer('mochu-route-line')) map.removeLayer('mochu-route-line');
+      if (map.getLayer('mochu-route-glow')) map.removeLayer('mochu-route-glow');
+      if (map.getSource('mochu-route')) map.removeSource('mochu-route');
+    }
+
+    // ==================== CONTROLES DE INTERFAZ ====================
+    // Filtros
+    document.querySelectorAll('.chip-3d').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.chip-3d').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeCategory = btn.dataset.cat;
+        renderMarkers();
+      });
+    });
+
+    // Búsqueda
+    const searchInput = document.getElementById('search-input');
+    const btnClearQ = document.getElementById('btn-clear-q');
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      btnClearQ.style.display = searchQuery ? 'flex' : 'none';
+      renderMarkers();
+    });
+    btnClearQ.addEventListener('click', () => {
+      searchInput.value = '';
+      searchQuery = '';
+      btnClearQ.style.display = 'none';
+      renderMarkers();
+    });
+
+    // Toggle 3D / 2D
+    const btn3D = document.getElementById('btn-toggle-3d');
+    btn3D.addEventListener('click', () => {
+      is3D = !is3D;
+      btn3D.classList.toggle('active-3d', is3D);
+      btn3D.textContent = is3D ? '3D' : '2D';
+      map.easeTo({
+        pitch: is3D ? 55 : 0,
+        bearing: is3D ? -16 : 0,
+        duration: 650
+      });
+    });
+
+    // GPS
+    document.getElementById('btn-gps').addEventListener('click', () => {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(pos => {
+        userLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        if (!userMarker) {
+          const dot = document.createElement('div');
+          dot.className = 'user-gps-dot';
+          userMarker = new maplibregl.Marker({ element: dot }).setLngLat([userLocation.lng, userLocation.lat]).addTo(map);
+        } else {
+          userMarker.setLngLat([userLocation.lng, userLocation.lat]);
+        }
+        map.flyTo({ center: [userLocation.lng, userLocation.lat], zoom: 15.5, pitch: is3D ? 55 : 0, duration: 900 });
+      }, () => {
+        alert('Activá el GPS del celular para ubicarte en el mapa.');
+      }, { enableHighAccuracy: true, timeout: 8000 });
+    });
+
+    // Centrar en Obelisco / Recoleta 3D
+    document.getElementById('btn-reset-view').addEventListener('click', () => {
+      map.flyTo({
+        center: [-58.3816, -34.6037],
+        zoom: 15.2,
+        pitch: is3D ? 58 : 0,
+        bearing: -20,
+        duration: 950
+      });
+    });
+
+    // Comparador de estilos en vivo
+    document.querySelectorAll('.style-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const key = btn.dataset.style;
+        map.setStyle(STYLES[key]);
+      });
+    });
+
+    // Física arrastrable del Orbe demo
+    (function initDemoOrb() {
+      const orb = document.getElementById('orb-3d');
+      let down = false, dragged = false, sx = 0, sy = 0, ox = 0, oy = 0;
+      orb.addEventListener('pointerdown', (e) => {
+        down = true; dragged = false;
+        const r = orb.getBoundingClientRect();
+        sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
+        orb.style.right = 'auto'; orb.style.bottom = 'auto';
+        orb.style.left = ox + 'px'; orb.style.top = oy + 'px';
+        orb.classList.add('dragging');
+        try { orb.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      orb.addEventListener('pointermove', (e) => {
+        if (!down) return;
+        const dx = e.clientX - sx, dy = e.clientY - sy;
+        if (Math.hypot(dx, dy) > 6) dragged = true;
+        if (dragged) {
+          const x = Math.min(Math.max(10, ox + dx), window.innerWidth - 64);
+          const y = Math.min(Math.max(115, oy + dy), window.innerHeight - 74);
+          orb.style.left = x + 'px';
+          orb.style.top = y + 'px';
+        }
+      });
+      const end = (e) => {
+        if (!down) return;
+        down = false;
+        orb.classList.remove('dragging');
+        try { orb.releasePointerCapture(e.pointerId); } catch (err) {}
+        if (dragged) {
+          const r = orb.getBoundingClientRect();
+          const snapLeft = (r.left + 27 < window.innerWidth / 2) ? 10 : (window.innerWidth - 64);
+          orb.style.left = snapLeft + 'px';
+        } else {
+          window.location.href = 'index.html';
+        }
+      };
+      orb.addEventListener('pointerup', end);
+      orb.addEventListener('pointercancel', end);
+    })();
+  </script>
+</body>
+</html>
