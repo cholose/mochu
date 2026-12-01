@@ -8,9 +8,116 @@
   <meta http-equiv="Expires" content="0">
   <title>Admin - BsAs Local Guide</title>
   
-  <!-- Leaflet CSS y JS -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- MapLibre GL JS 3D CSS y JS -->
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    .admin-3d-pin {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+      user-select: none;
+    }
+    .admin-3d-pin:hover {
+      transform: scale(1.18) translateY(-3px);
+      z-index: 40 !important;
+    }
+    .admin-3d-pin-head {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2.5px solid #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.45);
+    }
+    .admin-3d-pin-tail {
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 6px solid #ffffff;
+      margin-top: -1px;
+    }
+    .admin-3d-pin-label {
+      margin-top: 2px;
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc;
+      font-size: 0.63rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+      max-width: 115px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      pointer-events: none;
+    }
+    .maplibregl-popup-content {
+      background: rgba(15, 23, 42, 0.96) !important;
+      color: #f8fafc !important;
+      border: 1px solid rgba(56, 189, 248, 0.35) !important;
+      border-radius: 14px !important;
+      padding: 12px 14px !important;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6) !important;
+      min-width: 210px;
+    }
+    .maplibregl-popup-tip {
+      border-top-color: rgba(15, 23, 42, 0.96) !important;
+      border-bottom-color: rgba(15, 23, 42, 0.96) !important;
+    }
+    .maplibregl-popup-close-button {
+      color: #94a3b8 !important;
+      font-size: 18px !important;
+      padding: 2px 6px !important;
+    }
+    .admin-map-popup h4 {
+      margin: 0 0 4px 0;
+      color: #ffffff;
+      font-size: 0.92rem;
+    }
+    .admin-map-popup p {
+      margin: 0 0 8px 0;
+      color: #94a3b8;
+      font-size: 0.75rem;
+    }
+    .admin-map-popup button {
+      border: none;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: #0284c7;
+    }
+    .admin-map-style-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .admin-style-btn {
+      background: #0f172a;
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .admin-style-btn.active {
+      background: linear-gradient(135deg, #0284c7, #6366f1);
+      color: #fff;
+      border-color: rgba(125, 211, 252, 0.6);
+    }
+  </style>
   <script src="data.js?v=20261126_03"></script>
   <link rel="stylesheet" href="style.css?v=20261126_03">
 
@@ -465,7 +572,7 @@
         </div>
 
         <!-- MAPA DEL DASHBOARD -->
-        <div id="dashboard-admin-map" style="height:360px; width:100%; border-radius:12px; border:1px solid rgba(255,255,255,0.15); background:#1e293b; margin-bottom:16px;"></div>
+        <div id="dashboard-admin-map" style="height:410px; width:100%; border-radius:12px; border:1px solid rgba(255,255,255,0.15); background:#1e293b; margin-bottom:16px;"></div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:20px; margin-bottom:10px;">
           <div style="font-size:1rem; font-weight:700; color:#fff; display:flex; align-items:center; gap:8px;">
@@ -1284,7 +1391,14 @@
     let allTangoConfig = null;
     let allGuide = null;
     let dashboardMap = null;
-    let dashboardMarkersLayer = null;
+    let dashboardMarkers = [];
+    let adminMapIs3D = true;
+    let adminMapStyleKey = localStorage.getItem("mochu_admin_map_style") || "liberty";
+    const ADMIN_MAP_STYLES = {
+      liberty: "https://tiles.openfreemap.org/styles/liberty",
+      positron: "https://tiles.openfreemap.org/styles/positron",
+      bright: "https://tiles.openfreemap.org/styles/bright"
+    };
     let editorMiniMap = null;
     let editorMiniMarker = null;
     let allCategories = [];
@@ -1342,20 +1456,20 @@
 
       setTimeout(() => {
         if (dashboardMap) {
-          dashboardMap.invalidateSize();
+          dashboardMap.resize();
           renderDashboardMapMarkers();
         }
       }, 350);
 
       setTimeout(() => {
         if (dashboardMap) {
-          dashboardMap.invalidateSize();
+          dashboardMap.resize();
           renderDashboardMapMarkers();
         }
       }, 1000);
 
       window.addEventListener("resize", () => {
-        if (dashboardMap) dashboardMap.invalidateSize();
+        if (dashboardMap) dashboardMap.resize();
       });
     }
 
@@ -2106,49 +2220,120 @@ ${qrImageUrl}
       }
     }
 
-    // MAPA DEL DASHBOARD PRINCIPAL
+    // MAPA DEL DASHBOARD PRINCIPAL (MapLibre GL JS 3D + OpenFreeMap)
+    function enhanceAdmin3DBuildings(targetMap) {
+      if (!targetMap) return;
+      try {
+        const style = targetMap.getStyle();
+        if (!style || !style.layers) return;
+        if (style.layers.some(l => l.type === "fill-extrusion")) return;
+        const sourceId = style.sources && style.sources.openmaptiles ? "openmaptiles" : null;
+        if (!sourceId) return;
+        const labelLayer = style.layers.find(l => l.type === "symbol" && l.layout && l.layout["text-field"]);
+        targetMap.addLayer({
+          id: "admin-3d-buildings",
+          source: sourceId,
+          "source-layer": "building",
+          type: "fill-extrusion",
+          minzoom: 14,
+          paint: {
+            "fill-extrusion-color": "#cbd5e1",
+            "fill-extrusion-height": ["coalesce", ["get", "render_height"], 12],
+            "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+            "fill-extrusion-opacity": 0.72
+          }
+        }, labelLayer ? labelLayer.id : undefined);
+      } catch (e) {}
+    }
+
+    function setAdminMapStyle(styleKey) {
+      if (!ADMIN_MAP_STYLES[styleKey]) return;
+      adminMapStyleKey = styleKey;
+      try { localStorage.setItem("mochu_admin_map_style", styleKey); } catch (e) {}
+      document.querySelectorAll("[data-adminstyle]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.adminstyle === styleKey);
+      });
+      if (dashboardMap) dashboardMap.setStyle(ADMIN_MAP_STYLES[styleKey]);
+      if (editorMiniMap) editorMiniMap.setStyle(ADMIN_MAP_STYLES[styleKey]);
+    }
+
+    function toggleAdminMap3D() {
+      adminMapIs3D = !adminMapIs3D;
+      const btn = document.getElementById("btn-admin-3d");
+      if (btn) {
+        btn.classList.toggle("active", adminMapIs3D);
+        btn.textContent = adminMapIs3D ? "🧊 Vista 3D: ON" : "🗺️ Vista 2D";
+      }
+      if (dashboardMap) {
+        dashboardMap.easeTo({
+          pitch: adminMapIs3D ? 48 : 0,
+          bearing: adminMapIs3D ? -12 : 0,
+          duration: 600
+        });
+      }
+    }
+
     function initDashboardMap() {
       if (dashboardMap) return;
-      if (typeof L === "undefined") return;
+      if (typeof maplibregl === "undefined") return;
 
       const mapEl = document.getElementById("dashboard-admin-map");
       if (!mapEl) return;
-      if (mapEl._leaflet_id) return;
+
+      document.querySelectorAll("[data-adminstyle]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.adminstyle === adminMapStyleKey);
+      });
 
       try {
-        dashboardMap = L.map("dashboard-admin-map", { zoomControl: true }).setView([-34.6037, -58.3816], 13);
-        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          attribution: '&copy; OpenStreetMap',
-          maxZoom: 19
-        }).addTo(dashboardMap);
+        dashboardMap = new maplibregl.Map({
+          container: "dashboard-admin-map",
+          style: ADMIN_MAP_STYLES[adminMapStyleKey] || ADMIN_MAP_STYLES.liberty,
+          center: [-58.3955, -34.5955],
+          zoom: 13.4,
+          pitch: 48,
+          bearing: -12,
+          maxPitch: 75,
+          antialias: true
+        });
 
-        dashboardMarkersLayer = L.layerGroup().addTo(dashboardMap);
+        dashboardMap.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+
+        dashboardMap.on("load", () => {
+          enhanceAdmin3DBuildings(dashboardMap);
+          renderDashboardMapMarkers();
+        });
+
+        dashboardMap.on("style.load", () => {
+          enhanceAdmin3DBuildings(dashboardMap);
+        });
 
         dashboardMap.on("click", function(e) {
-          const lat = e.latlng.lat;
-          const lng = e.latlng.lng;
+          if (e.originalEvent && e.originalEvent.target && e.originalEvent.target.closest && e.originalEvent.target.closest(".admin-3d-pin, .maplibregl-popup")) {
+            return;
+          }
+          const lat = e.lngLat.lat;
+          const lng = e.lngLat.lng;
           openPlaceEditor(null, lat, lng);
         });
 
         setTimeout(() => {
-          if (dashboardMap) dashboardMap.invalidateSize();
+          if (dashboardMap) dashboardMap.resize();
         }, 350);
       } catch (err) {
-        console.warn("Aviso inicializando mapa:", err);
+        console.warn("Aviso inicializando mapa 3D admin:", err);
       }
     }
 
     function renderDashboardMapMarkers() {
-      if (!dashboardMarkersLayer || typeof L === "undefined") return;
+      if (!dashboardMap || typeof maplibregl === "undefined") return;
       try {
-        dashboardMarkersLayer.clearLayers();
+        dashboardMarkers.forEach(m => { try { m.remove(); } catch (e) {} });
+        dashboardMarkers = [];
 
-        // Si se seleccionó una categoría específica (no 'all'), filtramos para NO saturar el mapa
         const placesToDraw = (currentAdminCategoryFilter && currentAdminCategoryFilter !== "all")
           ? (allPlaces || []).filter(p => p.category === currentAdminCategoryFilter)
           : (allPlaces || []);
 
-        // Actualizar badges del panel del mapa
         const catInfo = getCategoryInfo(currentAdminCategoryFilter);
         const countEl = document.getElementById("admin-map-pin-count");
         if (countEl) {
@@ -2169,46 +2354,32 @@ ${qrImageUrl}
           }
         }
 
-        const latLngs = [];
+        const lngLats = [];
 
         placesToDraw.forEach(p => {
           if (!p.lat || !p.lng || isNaN(parseFloat(p.lat)) || isNaN(parseFloat(p.lng))) return;
           const lat = parseFloat(p.lat);
           const lng = parseFloat(p.lng);
-          latLngs.push([lat, lng]);
+          lngLats.push([lng, lat]);
 
           const cat = allCategories ? allCategories.find(c => c.id === p.category) : null;
           const iconEmoji = cat ? cat.icon : "🥩";
-          const pinColor = (p.active !== 0 && p.active !== false && p.active !== "0") ? (cat ? cat.color : '#10b981') : '#64748b';
-
-          const customIcon = L.divIcon({
-            className: "admin-map-pin",
-            html: `<div style="
-              background: ${pinColor};
-              color: white;
-              border: 2px solid white;
-              width: 36px;
-              height: 36px;
-              border-radius: 50%;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              font-size: 18px;
-              box-shadow: 0 4px 10px rgba(0,0,0,0.5);
-              cursor: pointer;
-            ">${iconEmoji}</div>`,
-            iconSize: [36, 36],
-            iconAnchor: [18, 18]
-          });
-
-          const marker = L.marker([lat, lng], { icon: customIcon });
-
           const isAct = (p.active !== 0 && p.active !== false && p.active !== "0");
+          const pinColor = isAct ? (cat ? cat.color : "#10b981") : "#64748b";
+
+          const el = document.createElement("div");
+          el.className = "admin-3d-pin";
+          el.innerHTML = `
+            <div class="admin-3d-pin-head" style="background:${pinColor};">${iconEmoji}</div>
+            <div class="admin-3d-pin-tail"></div>
+            <div class="admin-3d-pin-label">${p.name}</div>
+          `;
+
           const popupContent = `
             <div class="admin-map-popup">
               <h4>${p.name}</h4>
               <p>${p.neighborhood || ''} • ${(p.category || '').toUpperCase()} • ${p.price || ''}</p>
-              ${p.menu_url ? '<p style="margin:2px 0 6px 0;"><a href="' + p.menu_url + '" target="_blank" style="color:#10b981; font-weight:700; text-decoration:none; font-size:0.75rem;">📖 Ver Carta Digital ↗</a></p>' : ''}
+              ${p.menu_url ? '<p style="margin:2px 0 8px 0;"><a href="' + p.menu_url + '" target="_blank" style="color:#10b981; font-weight:700; text-decoration:none; font-size:0.75rem;">📖 Ver Carta Digital ↗</a></p>' : ''}
               <div style="display:flex; gap:6px;">
                 <button onclick="editPlace('${p.id}')">✏️ Editar</button>
                 <button onclick="togglePlace('${p.id}', ${!isAct})" style="background:${isAct ? '#f59e0b' : '#10b981'};">
@@ -2219,20 +2390,26 @@ ${qrImageUrl}
             </div>
           `;
 
-          marker.bindPopup(popupContent);
-          dashboardMarkersLayer.addLayer(marker);
+          const popup = new maplibregl.Popup({ offset: 32, closeButton: true }).setHTML(popupContent);
+          const marker = new maplibregl.Marker({ element: el, anchor: "bottom" })
+            .setLngLat([lng, lat])
+            .setPopup(popup)
+            .addTo(dashboardMap);
+
+          dashboardMarkers.push(marker);
         });
 
-        // Auto-enfocar el mapa a los pines de la categoría seleccionada
-        if (dashboardMap && latLngs.length > 0) {
-          if (latLngs.length === 1) {
-            dashboardMap.panTo(latLngs[0]);
+        if (dashboardMap && lngLats.length > 0) {
+          if (lngLats.length === 1) {
+            dashboardMap.flyTo({ center: lngLats[0], zoom: 15.2, pitch: adminMapIs3D ? 48 : 0, duration: 750 });
           } else {
-            dashboardMap.fitBounds(L.latLngBounds(latLngs), { padding: [40, 40], maxZoom: 15 });
+            const bounds = new maplibregl.LngLatBounds();
+            lngLats.forEach(c => bounds.extend(c));
+            dashboardMap.fitBounds(bounds, { padding: 48, maxZoom: 15, pitch: adminMapIs3D ? 45 : 0, duration: 750 });
           }
         }
       } catch (err) {
-        console.error("Error renderizando marcadores:", err);
+        console.error("Error renderizando marcadores 3D:", err);
       }
     }
 
@@ -2572,7 +2749,7 @@ ${qrImageUrl}
 
       if (tabId === "tab-admin-places" && dashboardMap) {
         setTimeout(() => {
-          dashboardMap.invalidateSize();
+          dashboardMap.resize();
         }, 150);
       } else if (tabId === "tab-admin-events") {
         renderAdminEvents();
@@ -3359,7 +3536,7 @@ ${qrImageUrl}
       } catch (e) {}
     }
 
-    // ==================== MINI MAPA DENTRO DEL FORMULARIO DE EDICIÓN ====================
+    // ==================== MINI MAPA 3D DENTRO DEL FORMULARIO DE EDICIÓN ====================
     function initOrUpdateMiniMap(lat, lng) {
       const safeLat = (typeof lat === "number" && !isNaN(lat)) ? lat : -34.5878;
       const safeLng = (typeof lng === "number" && !isNaN(lng)) ? lng : -58.4239;
@@ -3370,36 +3547,43 @@ ${qrImageUrl}
       }
 
       const miniEl = document.getElementById("editor-mini-map");
-      if (!miniEl || typeof L === "undefined") return;
+      if (!miniEl || typeof maplibregl === "undefined") return;
 
       try {
         if (!editorMiniMap) {
-          if (miniEl._leaflet_id) {
-            miniEl._leaflet_id = null;
-          }
-          editorMiniMap = L.map("editor-mini-map", { zoomControl: true }).setView([safeLat, safeLng], 15);
-          L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            attribution: '&copy; OpenStreetMap',
-            maxZoom: 19
-          }).addTo(editorMiniMap);
+          editorMiniMap = new maplibregl.Map({
+            container: "editor-mini-map",
+            style: ADMIN_MAP_STYLES[adminMapStyleKey] || ADMIN_MAP_STYLES.liberty,
+            center: [safeLng, safeLat],
+            zoom: 15.4,
+            pitch: 40,
+            antialias: true
+          });
 
-          editorMiniMarker = L.marker([safeLat, safeLng], { draggable: true }).addTo(editorMiniMap);
+          editorMiniMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
-          editorMiniMarker.on("dragend", function(e) {
-            const pos = e.target.getLatLng();
+          editorMiniMap.on("load", () => enhanceAdmin3DBuildings(editorMiniMap));
+          editorMiniMap.on("style.load", () => enhanceAdmin3DBuildings(editorMiniMap));
+
+          editorMiniMarker = new maplibregl.Marker({ color: "#ef4444", draggable: true })
+            .setLngLat([safeLng, safeLat])
+            .addTo(editorMiniMap);
+
+          editorMiniMarker.on("dragend", function() {
+            const pos = editorMiniMarker.getLngLat();
             document.getElementById("form-lat").value = pos.lat.toFixed(6);
             document.getElementById("form-lng").value = pos.lng.toFixed(6);
             const msgEl = document.getElementById("geocode-msg");
             if (msgEl) {
-              msgEl.textContent = "📍 Pin ajustado manualmente.";
+              msgEl.textContent = "📍 Pin ajustado manualmente en el mapa 3D.";
               msgEl.style.color = "#38bdf8";
             }
           });
 
           editorMiniMap.on("click", function(e) {
-            if (editorMiniMarker) editorMiniMarker.setLatLng(e.latlng);
-            document.getElementById("form-lat").value = e.latlng.lat.toFixed(6);
-            document.getElementById("form-lng").value = e.latlng.lng.toFixed(6);
+            if (editorMiniMarker) editorMiniMarker.setLngLat(e.lngLat);
+            document.getElementById("form-lat").value = e.lngLat.lat.toFixed(6);
+            document.getElementById("form-lng").value = e.lngLat.lng.toFixed(6);
             const msgEl = document.getElementById("geocode-msg");
             if (msgEl) {
               msgEl.textContent = "📍 Pin ubicado donde hiciste clic.";
@@ -3407,15 +3591,15 @@ ${qrImageUrl}
             }
           });
         } else {
-          editorMiniMap.setView([safeLat, safeLng], 15);
-          if (editorMiniMarker) editorMiniMarker.setLatLng([safeLat, safeLng]);
+          editorMiniMap.flyTo({ center: [safeLng, safeLat], zoom: 15.6, pitch: 40, duration: 500 });
+          if (editorMiniMarker) editorMiniMarker.setLngLat([safeLng, safeLat]);
         }
 
         setTimeout(() => {
-          if (editorMiniMap) editorMiniMap.invalidateSize();
+          if (editorMiniMap) editorMiniMap.resize();
         }, 250);
       } catch (err) {
-        console.warn("Aviso mini mapa:", err);
+        console.warn("Aviso mini mapa 3D:", err);
       }
     }
 
