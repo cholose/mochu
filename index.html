@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
 
   <!-- App Styles -->
-  <link rel="stylesheet" href="style.css?v=20261201_02">
+  <link rel="stylesheet" href="style.css?v=20261201_03">
   <style>
     .activation-overlay {
       position: fixed;
@@ -177,6 +177,25 @@
     <!-- Lista de Navegación y Herramientas -->
     <div class="sidebar-menu-body">
       <div class="sidebar-section-label">SERVICIOS & HERRAMIENTAS</div>
+
+      <button type="button" class="sidebar-item" onclick="openHospitalsOnMap();" style="border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.08);">
+        <span class="sidebar-item-icon">🏥</span>
+        <div class="sidebar-item-content">
+          <div class="sidebar-item-title" style="color:#fca5a5;">Hospitales & Guardias 24hs</div>
+          <div class="sidebar-item-sub">Públicos y privados en el mapa • SAME 107</div>
+        </div>
+        <span class="sidebar-item-chevron">›</span>
+      </button>
+
+      <a class="sidebar-item" href="https://wa.me/5491123140019?text=Hola!%20Necesito%20soporte%20con%20la%20gu%C3%ADa%20BsAs%20Local%20Guide%20(Mochu)" target="_blank" rel="noopener" onclick="closeSidebarDrawer();" style="text-decoration:none; border-color: rgba(37, 211, 102, 0.4); background: rgba(37, 211, 102, 0.1);">
+        <span class="sidebar-item-icon">💬</span>
+        <div class="sidebar-item-content">
+          <div class="sidebar-item-title" style="color:#4ade80;">Soporte por WhatsApp</div>
+          <div class="sidebar-item-sub">Ayuda directa • 11 2314-0019</div>
+        </div>
+        <span class="sidebar-item-chevron" style="color:#4ade80;">↗</span>
+      </a>
+
 
       <button type="button" class="sidebar-item" onclick="openTipCalculator(); closeSidebarDrawer();">
         <span class="sidebar-item-icon">💵</span>
@@ -681,6 +700,7 @@
         <button class="filter-chip" data-category="theatre" id="btn-filter-theatre">🎭 Teatros</button>
         <button class="filter-chip" data-category="shopping" id="btn-filter-shopping">🛍️ Shoppings</button>
         <button class="filter-chip" data-category="cafes" id="btn-filter-cafes">☕ Cafés & Bares</button>
+        <button class="filter-chip" data-category="hospital" id="btn-filter-hospital">🏥 Guardias 24hs</button>
         <button class="filter-chip" data-category="nearby" id="btn-filter-nearby">📍 Cerca de mí</button>
       </div>
     </div>
@@ -982,8 +1002,8 @@
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="data.js?v=20261201_02"></script>
-  <script src="app.js?v=20261201_02"></script>
+  <script src="data.js?v=20261201_03"></script>
+  <script src="app.js?v=20261201_03"></script>
 
   <!-- MODAL / ASISTENTE MOCHU AI (JARVIS TURÍSTICO EN VIVO) -->
   <div class="modal-overlay" id="mochu-ai-modal" style="display:none;">

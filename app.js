@@ -1980,7 +1980,7 @@ function renderMarkers() {
                        place.category === "shopping" ||
                        place.category === "cafes" ||
                        place.category === "tango" ||
-                       place.category === "theatre";
+                       place.category === "theatre" || place.category === "hospital";
       if (!isIndoor) return false;
     }
 
@@ -2019,7 +2019,8 @@ function renderMarkers() {
     culture:  { icon: "🏛️", color: "#3b82f6" },
     cafes:    { icon: "☕", color: "#d97706" },
     bars:     { icon: "🍸", color: "#ec4899" },
-    dessert:  { icon: "🍦", color: "#06b6d4" }
+    dessert:  { icon: "🍦", color: "#06b6d4" },
+    hospital: { icon: "🏥", color: "#dc2626" }
   };
 
   filteredPlaces.forEach(place => {
@@ -2175,6 +2176,7 @@ async function loadCategories() {
           { id: "shopping", name: "Shoppings & Paseos", icon: "🛍️", color: "#06b6d4" },
           { id: "culture", name: "Museos & Cultura", icon: "🏛️", color: "#3b82f6" },
           { id: "dessert", name: "Heladerías & Postres", icon: "🍦", color: "#ec4899" },
+          { id: "hospital", name: "Guardias & Hospitales 24hs", icon: "🏥", color: "#dc2626" },
           { id: "other", name: "Otros Lugares", icon: "⭐", color: "#10b981" }
         ];
       }
@@ -3728,6 +3730,38 @@ function generateMochuAiResponse(query) {
     }).join("");
   }
 
+
+  // ACCION HOSPITALES Y EMERGENCIAS ("hospital", "guardia", "medico", "urgencia")
+  if (q.includes("hospital") || q.includes("guardia") || q.includes("medico") || q.includes("médico") || q.includes("doctor") || q.includes("urgencia") || q.includes("emergencia") || q.includes("clinica") || q.includes("clínica")) {
+    const hosps = places.filter(p => p.category === "hospital").slice(0, 3);
+    setTimeout(() => {
+      closeMochuAiAssistant(true);
+      openHospitalsOnMap();
+    }, 1600);
+    return {
+      speechText: "Activé los hospitales con guardia 24 horas en el mapa. En emergencia grave llamá gratis al 107 del SAME o al 911. Tocá cualquier hospital para trazar la ruta o pedir un Uber.",
+      html: `
+        <div class="ai-command-badge">⚡ ACCIÓN: HOSPITALES & GUARDIAS 24HS EN EL MAPA</div><br>
+        🏥 <strong>Guardias 24hs en Buenos Aires:</strong><br>
+        🚑 <strong>SAME Ambulancia Gratis:</strong> 107 • <strong>Emergencias:</strong> 911<br><br>
+        ${makePlaceCards(hosps)}
+      `
+    };
+  }
+
+  // ACCION SOPORTE WHATSAPP ("soporte", "ayuda", "whatsapp", "contacto")
+  if (q.includes("soporte") || q.includes("whatsapp") || q.includes("contacto") || q.includes("ayuda humana")) {
+    return {
+      speechText: "Podés escribirnos directo al soporte por WhatsApp al 11 2314 0019. Te dejo el botón acá abajo para abrir el chat en un toque.",
+      html: `
+        <div class="ai-command-badge">💬 SOPORTE EN VIVO</div><br>
+        ¿Necesitás ayuda directa? Escribinos por WhatsApp ahora:<br><br>
+        <a href="https://wa.me/5491123140019?text=Hola!%20Necesito%20soporte%20con%20la%20gu%C3%ADa%20Mochu" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; gap:8px; background:#25d366; color:#0f172a; font-weight:800; padding:10px 14px; border-radius:12px; text-decoration:none; font-size:0.86rem;">
+          💬 Abrir WhatsApp Soporte (11 2314-0019)
+        </a>
+      `
+    };
+  }
   // ACCIÓN 1: MOSTRAR RUTA / LLEVARME A UN LUGAR ("cómo voy a don julio", "llevame a señor tango")
   if (q.includes("como llego") || q.includes("cómo llego") || q.includes("llevame") || q.includes("llevarme") || q.includes("ruta a") || q.includes("camino a")) {
     const found = places.find(p => q.includes(p.name.toLowerCase()) || (p.neighborhood && q.includes(p.neighborhood.toLowerCase())));
@@ -4424,4 +4458,30 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", initMochuFloatingOrb);
 } else {
   initMochuFloatingOrb();
+}
+
+// ==================== ACCESO RÁPIDO A GUARDIAS & HOSPITALES 24HS ====================
+function openHospitalsOnMap() {
+  if (typeof closeSidebarDrawer === "function") closeSidebarDrawer();
+  activateTab("tab-map");
+  state.activeCategory = "hospital";
+  state.isRainyFilterActive = false;
+  document.querySelectorAll(".filter-chip").forEach(c => {
+    c.classList.toggle("active", c.dataset.category === "hospital");
+  });
+  renderMarkers();
+
+  // Encuadrar todos los hospitales visibles en el mapa 3D
+  const places = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
+  const hosps = places.filter(p => p.category === "hospital" && p.lat && p.lng);
+  if (state.map && hosps.length > 0 && typeof maplibregl !== "undefined") {
+    const bounds = new maplibregl.LngLatBounds();
+    hosps.forEach(h => bounds.extend([h.lng, h.lat]));
+    state.map.fitBounds(bounds, {
+      padding: { top: 130, bottom: 90, left: 45, right: 45 },
+      maxZoom: 14.5,
+      pitch: state.mapIs3D ? 48 : 0,
+      duration: 900
+    });
+  }
 }

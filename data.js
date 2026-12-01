@@ -12,7 +12,8 @@ const APP_DATA = {
     "paypalLink": "https://www.paypal.com/paypalme/cholose99",
     "passPriceArs": 1000,
     "passPriceUsd": 10,
-    "passDays": 21
+    "passDays": 21,
+    "supportWhatsApp": "5491123140019"
   },
   "places": [
     {
@@ -1054,6 +1055,166 @@ const APP_DATA = {
         "en": "Stunning 1923 skyscraper inspired by Dante's Divine Comedy. Take the guided sunset or night tour up to the functioning lighthouse with 360-degree city views and wine.",
         "pt": "Edifício histórico de 1923 inspirado na Divina Comédia de Dante. As visitas guiadas levam até o farol no topo para admirar o pôr do sol com taça de vinho."
       }
+    },
+    {
+      "id": "hosp_fernandez",
+      "category": "hospital",
+      "name": "Hospital Fernández (Guardia 24hs)",
+      "neighborhood": "Palermo",
+      "address": "Av. Cerviño 3356, Palermo",
+      "lat": -34.5818,
+      "lng": -58.4068,
+      "price": "Gratis (Público)",
+      "tag": "Guardia 24hs • Público",
+      "image": "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=600&auto=format&fit=crop&q=80",
+      "menu_url": "",
+      "is_indoor": 1,
+      "active": 1,
+      "tips": {
+        "es": "🏥 Hospital público de referencia en Palermo con guardia médica 24hs gratuita para turistas (llevar pasaporte o DNI). Emergencias / Ambulancia SAME: llamar gratis al 107.",
+        "en": "🏥 Major public hospital in Palermo with free 24/7 ER care for tourists (bring passport/ID). Free city ambulance (SAME): dial 107.",
+        "pt": "🏥 Hospital público de referência em Palermo com pronto-socorro 24h gratuito para turistas (levar passaporte/RG). Ambulância SAME: ligue 107."
+      }
+    },
+    {
+      "id": "hosp_aleman",
+      "category": "hospital",
+      "name": "Hospital Alemán (Guardia 24hs)",
+      "neighborhood": "Recoleta",
+      "address": "Av. Pueyrredón 1640, Recoleta",
+      "lat": -34.592,
+      "lng": -58.4023,
+      "price": "Seguro / Privado",
+      "tag": "Guardia 24hs • Bilingüe",
+      "image": "https://images.unsplash.com/photo-1587351021759-3e566b6af7cc?w=600&auto=format&fit=crop&q=80",
+      "menu_url": "",
+      "is_indoor": 1,
+      "active": 1,
+      "tips": {
+        "es": "🏥 Hospital privado de altísimo nivel en Recoleta. Guardia 24hs con atención rápida, personal bilingüe (español, inglés, alemán) y convenios con seguros de viaje internacionales.",
+        "en": "🏥 Top-tier private hospital in Recoleta. Fast 24/7 ER with English/German/Spanish staff. Works with international travel insurance (bring policy + passport).",
+        "pt": "🏥 Hospital privado de excelência em Recoleta. Pronto-socorro 24h ágil com atendimento bilíngue e convênios com seguros de viagem internacionais."
+      }
+    },
+    {
+      "id": "hosp_italiano",
+      "category": "hospital",
+      "name": "Hospital Italiano (Guardia 24hs)",
+      "neighborhood": "Almagro",
+      "address": "Tte. Gral. J. D. Perón 4190, Almagro",
+      "lat": -34.6063,
+      "lng": -58.4258,
+      "price": "Seguro / Privado",
+      "tag": "Guardia 24hs • Alta Complejidad",
+      "image": "https://images.unsplash.com/photo-1586773860418-d37222d8fce3?w=600&auto=format&fit=crop&q=80",
+      "menu_url": "",
+      "is_indoor": 1,
+      "active": 1,
+      "tips": {
+        "es": "🏥 Uno de los hospitales privados de mayor prestigio de Latinoamérica. Guardia de adultos y pediatría 24hs. Acepta seguros de asistencia al viajero y tarjetas internacionales.",
+        "en": "🏥 One of Latin America's highest-ranked private hospitals. 24/7 adult & pediatric ER. Accepts travel insurance and international credit cards.",
+        "pt": "🏥 Um dos melhores hospitais privados da América Latina. Pronto-socorro adulto e pediátrico 24h. Aceita seguros de viagem e cartões internacionais."
+      }
+    },
+    {
+      "id": "hosp_britanico",
+      "category": "hospital",
+      "name": "Hospital Británico (Guardia 24hs)",
+      "neighborhood": "Barracas / Constitución",
+      "address": "Perdriel 74, Barracas",
+      "lat": -34.6331,
+      "lng": -58.3879,
+      "price": "Seguro / Privado",
+      "tag": "Guardia 24hs • Inglés/Español",
+      "image": "https://images.unsplash.com/photo-1538108149393-fbbd81895907?w=600&auto=format&fit=crop&q=80",
+      "menu_url": "",
+      "is_indoor": 1,
+      "active": 1,
+      "tips": {
+        "es": "🏥 Hospital privado tradicional muy elegido por turistas extranjeros por su equipo médico bilingüe (inglés/español). Guardia 24hs completa. Conviene ir en Uber/DiDi directo a la puerta.",
+        "en": "🏥 Historic private hospital popular with international visitors for its fluent English-speaking medical staff. Full 24/7 ER — take an Uber/DiDi right to the door.",
+        "pt": "🏥 Hospital privado tradicional com equipe médica bilíngue e pronto-socorro completo 24h. Recomenda-se ir de Uber/DiDi direto à porta."
+      }
+    },
+    {
+      "id": "hosp_mater_dei",
+      "category": "hospital",
+      "name": "Sanatorio Mater Dei (Guardia 24hs)",
+      "neighborhood": "Palermo Chico",
+      "address": "San Martín de Tours 2952, Palermo",
+      "lat": -34.5795,
+      "lng": -58.4038,
+      "price": "Seguro / Privado",
+      "tag": "Guardia 24hs • Clínica Privada",
+      "image": "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=600&auto=format&fit=crop&q=80",
+      "menu_url": "",
+      "is_indoor": 1,
+      "active": 1,
+      "tips": {
+        "es": "🏥 Clínica privada de excelencia ubicada entre Palermo y Recoleta (zona súper segura). Guardia clínica, traumatológica y pediátrica 24hs.",
+        "en": "🏥 Premier private clinic between Palermo and Recoleta in a very safe area. 24/7 general, trauma, and pediatric ER.",
+        "pt": "🏥 Clínica privada de alto padrão entre Palermo e Recoleta (região muito segura). Pronto-socorro clínico, traumatológico e pediátrico 24h."
+      }
+    },
+    {
+      "id": "hosp_suizo",
+      "category": "hospital",
+      "name": "Clínica Suizo Argentina (Guardia 24hs)",
+      "neighborhood": "Barrio Norte / Recoleta",
+      "address": "Av. Pueyrredón 1461, Recoleta",
+      "lat": -34.5936,
+      "lng": -58.4031,
+      "price": "Seguro / Privado",
+      "tag": "Guardia 24hs • Swiss Medical",
+      "image": "https://images.unsplash.com/photo-1587351021759-3e566b6af7cc?w=600&auto=format&fit=crop&q=80",
+      "menu_url": "",
+      "is_indoor": 1,
+      "active": 1,
+      "tips": {
+        "es": "🏥 Guardia 24hs privada de Swiss Medical en plena Av. Pueyrredón. Muy usada por seguros de viaje (Assist Card, Universal Assistance, Pax). Llevar pasaporte y voucher del seguro.",
+        "en": "🏥 Swiss Medical private 24/7 ER on Av. Pueyrredón. Frequently coordinated by travel insurers (Assist Card, Universal Assistance). Bring passport & policy voucher.",
+        "pt": "🏥 Pronto-socorro privado 24h da Swiss Medical na Av. Pueyrredón. Muito utilizado por seguros de viagem (Assist Card, Universal). Levar passaporte e apólice."
+      }
+    },
+    {
+      "id": "hosp_clinicas",
+      "category": "hospital",
+      "name": "Hospital de Clínicas (Guardia 24hs)",
+      "neighborhood": "Recoleta / Centro",
+      "address": "Av. Córdoba 2351, Recoleta",
+      "lat": -34.5994,
+      "lng": -58.3999,
+      "price": "Gratis (Público)",
+      "tag": "Guardia 24hs • Público UBA",
+      "image": "https://images.unsplash.com/photo-1586773860418-d37222d8fce3?w=600&auto=format&fit=crop&q=80",
+      "menu_url": "",
+      "is_indoor": 1,
+      "active": 1,
+      "tips": {
+        "es": "🏥 Hospital universitario público (UBA) ubicado muy cerca del Centro, Tribunales y Recoleta. Guardia 24hs por calle Paraguay / Av. Córdoba. Llevar documento o pasaporte.",
+        "en": "🏥 Public university hospital (UBA) close to Downtown & Recoleta. 24/7 emergency entrance on Av. Córdoba / Paraguay. Bring ID or passport.",
+        "pt": "🏥 Hospital universitário público (UBA) próximo ao Centro e Recoleta. Pronto-socorro 24h. Levar documento ou passaporte."
+      }
+    },
+    {
+      "id": "hosp_argerich",
+      "category": "hospital",
+      "name": "Hospital Argerich (Guardia 24hs)",
+      "neighborhood": "La Boca / San Telmo",
+      "address": "Pi y Margall 750, La Boca",
+      "lat": -34.6285,
+      "lng": -58.3666,
+      "price": "Gratis (Público)",
+      "tag": "Guardia 24hs • Cerca de Puerto Madero",
+      "image": "https://images.unsplash.com/photo-1538108149393-fbbd81895907?w=600&auto=format&fit=crop&q=80",
+      "menu_url": "",
+      "is_indoor": 1,
+      "active": 1,
+      "tips": {
+        "es": "🏥 Hospital público con guardia 24hs de trauma y emergencias, el más cercano si estás en Puerto Madero, San Telmo o Caminito. Para urgencias en vía pública llamá gratis al 107 (SAME).",
+        "en": "🏥 Public hospital with 24/7 trauma & emergency care — closest public ER to Puerto Madero, San Telmo, and La Boca. For street emergencies call 107 (SAME).",
+        "pt": "🏥 Hospital público com pronto-socorro 24h, o mais próximo de Puerto Madero, San Telmo e La Boca. Para emergências na rua ligue grátis 107 (SAME)."
+      }
     }
   ],
   "guide": {
@@ -1475,6 +1636,12 @@ const APP_DATA = {
       "name": "Otros Lugares",
       "icon": "⭐",
       "color": "#10b981"
+    },
+    {
+      "id": "hospital",
+      "name": "Guardias & Hospitales 24hs",
+      "icon": "🏥",
+      "color": "#dc2626"
     }
   ],
   "reviews": [
