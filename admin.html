@@ -154,9 +154,10 @@
       -webkit-overflow-scrolling: touch;
     }
     .admin-container {
-      max-width: 860px;
+      width: 100%;
+      max-width: min(96vw, 1680px);
       margin: 0 auto;
-      padding-bottom: 60px;
+      padding: 0 8px 60px 8px;
     }
     .admin-header {
       display: flex;
@@ -369,17 +370,18 @@
     }
     /* Estilos del popup en el mapa del admin */
     .admin-map-popup {
-      color: #0f172a;
+      color: #f8fafc;
       font-family: inherit;
     }
     .admin-map-popup h4 {
       margin: 0 0 4px 0;
       font-size: 0.95rem;
+      color: #ffffff;
     }
     .admin-map-popup p {
       margin: 0 0 8px 0;
-      font-size: 0.8rem;
-      color: #475569;
+      font-size: 0.78rem;
+      color: #94a3b8;
     }
     .admin-map-popup button {
       background: #10b981;
@@ -445,6 +447,48 @@
     @keyframes fadeInTab {
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Pantalla ancha en PC (Solo Admin) */
+    @media (min-width: 768px) {
+      body {
+        padding: 18px 24px;
+      }
+      .modal-overlay {
+        align-items: center;
+        padding: 20px;
+      }
+      .bottom-sheet {
+        max-width: 780px;
+        border-radius: 20px;
+        padding: 24px 26px;
+        max-height: 90vh;
+      }
+      #editor-mini-map {
+        height: 280px !important;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .admin-nav-tabs {
+        flex-wrap: wrap;
+        overflow-x: visible;
+        padding-bottom: 10px;
+      }
+      #dashboard-admin-map {
+        height: 540px !important;
+      }
+      .places-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
+
+    @media (min-width: 1480px) {
+      .places-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
     }
   </style>
 </head>
