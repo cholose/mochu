@@ -1,5 +1,5 @@
 // Service Worker para BsAs Local Guide (PWA)
-const CACHE_NAME = 'bsas-guide-v20261201_01';
+const CACHE_NAME = 'bsas-guide-v20261201_02';
 
 const PRECACHE_ASSETS = [
   './',
@@ -12,8 +12,8 @@ const PRECACHE_ASSETS = [
   './icon-192.png',
   './icon-512.png',
   './icon.svg',
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
+  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'
 ];
 
 // Instalación: Precargar recursos del App Shell
@@ -46,8 +46,9 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // 1. Ignorar métodos que no sean GET
+  // 1. Ignorar métodos que no sean GET y teselas vectoriales 3D de OpenFreeMap
   if (event.request.method !== 'GET') return;
+  if (url.hostname.includes('openfreemap.org')) return;
 
   // 2. Datos dinámicos (passes.json, reviews.json, GitHub API): Network First, fallback a Cache
   if (url.pathname.endsWith('passes.json') || url.pathname.endsWith('reviews.json') || url.hostname.includes('github')) {

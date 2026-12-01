@@ -18,11 +18,11 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
 
-  <!-- Leaflet Map CSS -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- MapLibre GL JS 3D CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
 
   <!-- App Styles -->
-  <link rel="stylesheet" href="style.css?v=20261201_01">
+  <link rel="stylesheet" href="style.css?v=20261201_02">
   <style>
     .activation-overlay {
       position: fixed;
@@ -224,6 +224,18 @@
         </div>
         <span id="drawer-rainy-status" class="sidebar-toggle-badge">OFF</span>
       </button>
+
+      <div class="sidebar-item-static">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+          <span class="sidebar-item-icon">🗺️</span>
+          <span class="sidebar-item-title">Estilo del Mapa 3D</span>
+        </div>
+        <div class="drawer-lang-selector" id="drawer-map-style-selector">
+          <button type="button" class="drawer-lang-opt active" data-mapstyle="liberty" onclick="setMapStyle3D('liberty')">🏙️ 3D</button>
+          <button type="button" class="drawer-lang-opt" data-mapstyle="positron" onclick="setMapStyle3D('positron')">✨ Apple</button>
+          <button type="button" class="drawer-lang-opt" data-mapstyle="bright" onclick="setMapStyle3D('bright')">🌿 Color</button>
+        </div>
+      </div>
 
       <div class="sidebar-section-label">PREFERENCIAS & APP</div>
 
@@ -663,13 +675,13 @@
         <button type="button" class="btn-clear-search" id="btn-clear-search" onclick="clearMapSearch()" style="display:none;">✕</button>
       </div>
       <div class="map-filters" id="map-filters-row">
-        <button class="filter-chip active" data-category="food" id="btn-filter-food">🥩 Parrillas</button>
+        <button class="filter-chip active" data-category="all" id="btn-filter-all">🗺️ Todos</button>
+        <button class="filter-chip" data-category="food" id="btn-filter-food">🥩 Parrillas</button>
         <button class="filter-chip" data-category="tango" id="btn-filter-tango">💃 Tango</button>
         <button class="filter-chip" data-category="theatre" id="btn-filter-theatre">🎭 Teatros</button>
         <button class="filter-chip" data-category="shopping" id="btn-filter-shopping">🛍️ Shoppings</button>
         <button class="filter-chip" data-category="cafes" id="btn-filter-cafes">☕ Cafés & Bares</button>
         <button class="filter-chip" data-category="nearby" id="btn-filter-nearby">📍 Cerca de mí</button>
-        <button class="filter-chip" data-category="all" id="btn-filter-all">🗺️ Todos</button>
       </div>
     </div>
 
@@ -705,6 +717,7 @@
     </div>
 
         <div id="map"></div>
+    <button type="button" id="btn-toggle-3d" class="map-3d-toggle-btn active-3d" title="Cambiar vista 3D / 2D">3D</button>
     <button id="btn-locate" class="locate-btn" title="Mi ubicación">📍</button>
   </main>
 
@@ -968,9 +981,9 @@
     </div>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="data.js?v=20261201_01"></script>
-  <script src="app.js?v=20261201_01"></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="data.js?v=20261201_02"></script>
+  <script src="app.js?v=20261201_02"></script>
 
   <!-- MODAL / ASISTENTE MOCHU AI (JARVIS TURÍSTICO EN VIVO) -->
   <div class="modal-overlay" id="mochu-ai-modal" style="display:none;">

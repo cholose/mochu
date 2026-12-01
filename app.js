@@ -3,12 +3,17 @@ const state = {
   currentLang: localStorage.getItem("bsas_lang") || "es",
   waiterId: null,
   waiterName: "Isaias",
-  activeCategory: "food",
+  activeCategory: "all",
   activeTab: "tab-map",
   searchQuery: "",
   map: null,
   markersLayer: null,
   safetyLayerGroup: null,
+  mapMarkers: [],
+  mapIs3D: true,
+  mapStyleKey: "liberty",
+  currentRouteGeoJson: null,
+  currentRouteStyle: null,
   safetyVisible: true,
   userLocationMarker: null,
   userCoords: null,
@@ -111,8 +116,10 @@ function dismissSplashScreen() {
   const splash = document.getElementById("splash-screen");
   if (!splash) return;
   splash.classList.add("fade-out");
+  setTimeout(() => { if (state.map) { try { state.map.resize(); } catch(e){} } }, 200);
   setTimeout(() => {
     splash.style.display = "none";
+    if (state.map) { try { state.map.resize(); } catch(e){} }
     try {
       if (!localStorage.getItem("bsas_tour_completed")) {
         openOnboardingTour();
@@ -1622,7 +1629,7 @@ function activateTab(tabId) {
   document.querySelectorAll(".tab-content").forEach(c => c.classList.toggle("active", c.id === tabId));
 
   if (tabId === "tab-map" && state.map) {
-    setTimeout(() => state.map.invalidateSize(), 150);
+    setTimeout(() => { try { state.map.resize(); } catch(e){} }, 150);
   }
 }
 
@@ -1633,60 +1640,152 @@ function initTabs() {
   });
 }
 
-// 6. Mapa Leaflet Moderno (CartoDB Voyager + Zonas Seguras + Búsqueda)
+// 6. Mapa Vectorial 3D (MapLibre GL JS + OpenFreeMap + Zonas Seguras + Búsqueda)
+const MOCHU_MAP_STYLES = {
+  liberty: "https://tiles.openfreemap.org/styles/liberty",
+  positron: "https://tiles.openfreemap.org/styles/positron",
+  bright: "https://tiles.openfreemap.org/styles/bright"
+};
+
+function enhanceMap3DBuildings() {
+  if (!state.map) return;
+  try {
+    const style = state.map.getStyle();
+    if (!style || !style.layers) return;
+    const has3D = style.layers.some(l => l.type === "fill-extrusion");
+    if (has3D) return;
+    const sourceId = style.sources && style.sources.openmaptiles ? "openmaptiles" : null;
+    if (!sourceId) return;
+    const labelLayer = style.layers.find(l => l.type === "symbol" && l.layout && l.layout["text-field"]);
+    state.map.addLayer({
+      id: "mochu-3d-buildings",
+      source: sourceId,
+      "source-layer": "building",
+      type: "fill-extrusion",
+      minzoom: 14,
+      paint: {
+        "fill-extrusion-color": "#cbd5e1",
+        "fill-extrusion-height": ["coalesce", ["get", "render_height"], 12],
+        "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+        "fill-extrusion-opacity": 0.72
+      }
+    }, labelLayer ? labelLayer.id : undefined);
+  } catch (e) {}
+}
+
+function setMapStyle3D(styleKey) {
+  if (!MOCHU_MAP_STYLES[styleKey]) return;
+  state.mapStyleKey = styleKey;
+  try { localStorage.setItem("mochu_map_style", styleKey); } catch (e) {}
+
+  document.querySelectorAll("#drawer-map-style-selector .drawer-lang-opt").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.mapstyle === styleKey);
+  });
+
+  if (state.map) {
+    state.map.setStyle(MOCHU_MAP_STYLES[styleKey]);
+  }
+}
+
+function toggleMap3DMode() {
+  state.mapIs3D = !state.mapIs3D;
+  const btn = document.getElementById("btn-toggle-3d");
+  if (btn) {
+    btn.classList.toggle("active-3d", state.mapIs3D);
+    btn.textContent = state.mapIs3D ? "3D" : "2D";
+  }
+  if (state.map) {
+    state.map.easeTo({
+      pitch: state.mapIs3D ? 54 : 0,
+      bearing: state.mapIs3D ? -16 : 0,
+      duration: 650
+    });
+  }
+}
+
 function initMap() {
-  const defaultCoords = [-34.6037, -58.3816];
-  state.map = L.map("map", { zoomControl: false }).setView(defaultCoords, 14);
+  try {
+    const savedStyle = localStorage.getItem("mochu_map_style");
+    if (savedStyle && MOCHU_MAP_STYLES[savedStyle]) {
+      state.mapStyleKey = savedStyle;
+    }
+  } catch (e) {}
 
-  // OpenStreetMap tiles (100% libre, sin marcas de agua ni API key)
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
-    attribution: 'Tiles &copy; Esri &mdash; StreetMap',
-    maxZoom: 19
-  }).addTo(state.map);
+  document.querySelectorAll("#drawer-map-style-selector .drawer-lang-opt").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.mapstyle === state.mapStyleKey);
+  });
 
-  // Cerrar bottom sheet al tocar cualquier parte libre del mapa
+  state.map = new maplibregl.Map({
+    container: "map",
+    style: MOCHU_MAP_STYLES[state.mapStyleKey] || MOCHU_MAP_STYLES.liberty,
+    center: [-58.3955, -34.5955], // Centro neurálgico entre Recoleta, Palermo y Obelisco
+    zoom: 13.8,
+    pitch: 52,
+    bearing: -16,
+    maxPitch: 75,
+    antialias: true
+  });
+
+  state.map.on("load", () => {
+    enhanceMap3DBuildings();
+    renderSafetyZones();
+    restoreRouteLayersOnMap();
+    renderMarkers();
+  });
+
+  state.map.on("style.load", () => {
+    enhanceMap3DBuildings();
+    renderSafetyZones();
+    restoreRouteLayersOnMap();
+  });
+
+  // Cerrar ficha al tocar cualquier parte libre del mapa
   state.map.on("click", (e) => {
-    if (e.originalEvent && e.originalEvent.target && e.originalEvent.target.closest && e.originalEvent.target.closest('.modern-experience-pin')) {
+    if (e.originalEvent && e.originalEvent.target && e.originalEvent.target.closest && e.originalEvent.target.closest(".mochu-3d-pin")) {
       return;
     }
-    closePlaceBottomSheet();
+    // Si tocó una zona segura visible, abrir su popup informativo en lugar de cerrar
+    if (state.safetyVisible && state.map.getLayer("mochu-safety-fill")) {
+      const features = state.map.queryRenderedFeatures(e.point, { layers: ["mochu-safety-fill"] });
+      if (features && features.length > 0) {
+        const props = features[0].properties || {};
+        const descHtml = props["desc_" + state.currentLang] || props.desc_es || "";
+        if (descHtml) {
+          new maplibregl.Popup({ closeButton: true, maxWidth: "260px" })
+            .setLngLat(e.lngLat)
+            .setHTML(`<div style="font-size:0.84rem; line-height:1.42;">${descHtml}</div>`)
+            .addTo(state.map);
+          return;
+        }
+      }
+    }
+    if (typeof closePlaceBottomSheet === "function") closePlaceBottomSheet();
     closePlaceModal();
   });
 
-  L.control.zoom({ position: "topright" }).addTo(state.map);
-  
-  // Capas de mapa
-  state.safetyLayerGroup = L.layerGroup().addTo(state.map);
-  state.markersLayer = L.layerGroup().addTo(state.map);
+  const btnLocate = document.getElementById("btn-locate");
+  if (btnLocate) btnLocate.addEventListener("click", () => locateUser(false));
 
-  // Dibujar semáforo de seguridad (zonas verdes, amarillas y rojas)
-  renderSafetyZones();
-
-  document.getElementById("btn-locate").addEventListener("click", () => locateUser(false));
+  const btn3D = document.getElementById("btn-toggle-3d");
+  if (btn3D) btn3D.addEventListener("click", toggleMap3DMode);
 
   setTimeout(() => {
-    if (state.map) state.map.invalidateSize();
-  }, 300);
+    if (state.map) { try { state.map.resize(); } catch(e){} }
+  }, 350);
 
-  // Centrar con GPS del cliente al inicio
+  // Obtener GPS silenciosamente al inicio
   locateUser(true);
 }
 
-// Zonas de Seguridad Turística (Semáforo de Seguridad BsAs)
+// Zonas de Seguridad Turística (Semáforo de Seguridad BsAs en GeoJSON 3D)
 function renderSafetyZones() {
-  if (!state.safetyLayerGroup) return;
-  state.safetyLayerGroup.clearLayers();
+  if (!state.map || !state.map.isStyleLoaded()) return;
 
   const zones = [
     {
       name: "Puerto Madero",
-      color: "#10b981", // Verde
-      coords: [
-        [-34.5980, -58.3685],
-        [-34.6000, -58.3605],
-        [-34.6225, -58.3570],
-        [-34.6250, -58.3665]
-      ],
+      color: "#10b981",
+      coords: [[-34.5980, -58.3685], [-34.6000, -58.3605], [-34.6225, -58.3570], [-34.6250, -58.3665]],
       desc: {
         es: "🟢 <strong>Zona Verde: Puerto Madero</strong><br>La zona más segura y patrullada de la ciudad. Ideal para pasear a pie a cualquier hora y cenar junto al río.",
         en: "🟢 <strong>Green Zone: Puerto Madero</strong><br>The safest area in the city, continuously patrolled. Perfect for walking day and night.",
@@ -1695,13 +1794,8 @@ function renderSafetyZones() {
     },
     {
       name: "Recoleta",
-      color: "#10b981", // Verde
-      coords: [
-        [-34.5810, -58.3970],
-        [-34.5790, -58.3840],
-        [-34.5930, -58.3810],
-        [-34.5980, -58.3930]
-      ],
+      color: "#10b981",
+      coords: [[-34.5810, -58.3970], [-34.5790, -58.3840], [-34.5930, -58.3810], [-34.5980, -58.3930]],
       desc: {
         es: "🟢 <strong>Zona Verde: Recoleta</strong><br>Barrio elegante, residencial y muy seguro. Excelente para pasear de día, visitar el Cementerio y disfrutar cafés.",
         en: "🟢 <strong>Green Zone: Recoleta</strong><br>Chic, historic and very safe neighborhood. Great for day walks, cafes, and architecture.",
@@ -1710,13 +1804,8 @@ function renderSafetyZones() {
     },
     {
       name: "Palermo Soho & Hollywood",
-      color: "#10b981", // Verde
-      coords: [
-        [-34.5700, -58.4230],
-        [-34.5740, -58.4060],
-        [-34.5940, -58.4240],
-        [-34.5870, -58.4410]
-      ],
+      color: "#10b981",
+      coords: [[-34.5700, -58.4230], [-34.5740, -58.4060], [-34.5940, -58.4240], [-34.5870, -58.4410]],
       desc: {
         es: "🟢 <strong>Zona Verde: Palermo</strong><br>Corazón gastronómico y vida nocturna. Muy seguro y transitado. Cuidar pertenencias en mesas de vereda.",
         en: "🟢 <strong>Green Zone: Palermo</strong><br>Culinary & nightlife capital. Very safe and lively. Keep eye on bags at outdoor sidewalk tables.",
@@ -1725,13 +1814,8 @@ function renderSafetyZones() {
     },
     {
       name: "San Telmo",
-      color: "#f59e0b", // Amarillo
-      coords: [
-        [-34.6140, -58.3760],
-        [-34.6140, -58.3670],
-        [-34.6280, -58.3690],
-        [-34.6270, -58.3790]
-      ],
+      color: "#f59e0b",
+      coords: [[-34.6140, -58.3760], [-34.6140, -58.3670], [-34.6280, -58.3690], [-34.6270, -58.3790]],
       desc: {
         es: "🟡 <strong>Zona Amarilla: San Telmo</strong><br>Muy turístico y pintoresco de día (Mercado, Feria). De noche circular por calles transitadas (Defensa) y guardar celular.",
         en: "🟡 <strong>Yellow Zone: San Telmo</strong><br>Very historic by day. At night stay on busy streets like Defensa and keep your phone in your pocket.",
@@ -1740,13 +1824,8 @@ function renderSafetyZones() {
     },
     {
       name: "Terminal Retiro",
-      color: "#ef4444", // Rojo
-      coords: [
-        [-34.5900, -58.3780],
-        [-34.5880, -58.3720],
-        [-34.5960, -58.3720],
-        [-34.5950, -58.3785]
-      ],
+      color: "#ef4444",
+      coords: [[-34.5900, -58.3780], [-34.5880, -58.3720], [-34.5960, -58.3720], [-34.5950, -58.3785]],
       desc: {
         es: "🔴 <strong>Precaución: Estación Retiro</strong><br>Gran nudo de trasbordo. Mochila y bolso siempre adelante. Evitar caminar de noche; tomar Uber o DiDi en la puerta.",
         en: "🔴 <strong>Caution Zone: Retiro Station</strong><br>Major transport hub. Keep backpacks on front. Avoid walking late at night; call an Uber or DiDi.",
@@ -1755,13 +1834,8 @@ function renderSafetyZones() {
     },
     {
       name: "Terminal Constitución",
-      color: "#ef4444", // Rojo
-      coords: [
-        [-34.6240, -58.3840],
-        [-34.6240, -58.3770],
-        [-34.6320, -58.3780],
-        [-34.6310, -58.3850]
-      ],
+      color: "#ef4444",
+      coords: [[-34.6240, -58.3840], [-34.6240, -58.3770], [-34.6320, -58.3780], [-34.6310, -58.3850]],
       desc: {
         es: "🔴 <strong>Precaución: Estación Constitución</strong><br>Nudo de trenes y colectivos. No usar el celular en la vereda. Transitar acompañado o usar transporte de app.",
         en: "🔴 <strong>Caution Zone: Constitución Station</strong><br>Transit hub. Keep personal items secure and avoid phone use on sidewalk.",
@@ -1770,55 +1844,106 @@ function renderSafetyZones() {
     }
   ];
 
-  zones.forEach(z => {
-    const polygon = L.polygon(z.coords, {
-      color: z.color,
-      fillColor: z.color,
-      fillOpacity: 0.18,
-      weight: 2,
-      dashArray: z.color === "#ef4444" ? "4, 4" : null
-    });
+  const geojson = {
+    type: "FeatureCollection",
+    features: zones.map(z => {
+      const ring = z.coords.map(c => [c[1], c[0]]);
+      ring.push(ring[0]);
+      return {
+        type: "Feature",
+        properties: {
+          name: z.name,
+          color: z.color,
+          desc_es: z.desc.es,
+          desc_en: z.desc.en,
+          desc_pt: z.desc.pt
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [ring]
+        }
+      };
+    })
+  };
 
-    const info = z.desc[state.currentLang] || z.desc.es;
-    polygon.bindPopup(`<div style="font-size:0.85rem; line-height:1.4;">${info}</div>`);
-    state.safetyLayerGroup.addLayer(polygon);
-  });
+  try {
+    if (state.map.getSource("mochu-safety-zones")) {
+      state.map.getSource("mochu-safety-zones").setData(geojson);
+    } else {
+      state.map.addSource("mochu-safety-zones", { type: "geojson", data: geojson });
+      state.map.addLayer({
+        id: "mochu-safety-fill",
+        type: "fill",
+        source: "mochu-safety-zones",
+        layout: { visibility: state.safetyVisible ? "visible" : "none" },
+        paint: {
+          "fill-color": ["get", "color"],
+          "fill-opacity": 0.16
+        }
+      });
+      state.map.addLayer({
+        id: "mochu-safety-line",
+        type: "line",
+        source: "mochu-safety-zones",
+        layout: { visibility: state.safetyVisible ? "visible" : "none" },
+        paint: {
+          "line-color": ["get", "color"],
+          "line-width": 2,
+          "line-opacity": 0.75
+        }
+      });
+    }
+  } catch (e) {
+    console.warn("Aviso zonas seguras 3D:", e);
+  }
+}
+
+function applySafetyVisibility() {
+  if (!state.map) return;
+  const vis = state.safetyVisible ? "visible" : "none";
+  try {
+    if (state.map.getLayer("mochu-safety-fill")) state.map.setLayoutProperty("mochu-safety-fill", "visibility", vis);
+    if (state.map.getLayer("mochu-safety-line")) state.map.setLayoutProperty("mochu-safety-line", "visibility", vis);
+  } catch (e) {}
 }
 
 function toggleSafetyLayer() {
   state.safetyVisible = !state.safetyVisible;
   const btn = document.getElementById("btn-toggle-safety");
   const lbl = document.getElementById("lbl-safety-toggle");
-  const t = APP_DATA.i18n[state.currentLang];
+  const t = APP_DATA.i18n[state.currentLang] || APP_DATA.i18n.es;
+
+  applySafetyVisibility();
 
   if (state.safetyVisible) {
-    if (state.safetyLayerGroup && !state.map.hasLayer(state.safetyLayerGroup)) {
-      state.map.addLayer(state.safetyLayerGroup);
-    }
     if (btn) btn.classList.remove("off");
     if (lbl) lbl.textContent = t.safetyBtnOn || "Zonas Seguras: ON";
   } else {
-    if (state.safetyLayerGroup && state.map.hasLayer(state.safetyLayerGroup)) {
-      state.map.removeLayer(state.safetyLayerGroup);
-    }
     if (btn) btn.classList.add("off");
     if (lbl) lbl.textContent = t.safetyBtnOff || "Zonas Seguras: OFF";
   }
 }
 
-// Búsqueda en tiempo real sobre el mapa
+// Búsqueda en tiempo real sobre el mapa 3D
 function handleMapSearch(val) {
   state.searchQuery = (val || "").trim().toLowerCase();
+  const clearBtn = document.getElementById("btn-clear-search");
+  if (clearBtn) clearBtn.style.display = state.searchQuery ? "flex" : "none";
   renderMarkers();
 
   if (state.searchQuery.length >= 3) {
     const placesToRender = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
-    const match = placesToRender.find(p => 
-      p.name.toLowerCase().includes(state.searchQuery) ||
+    const match = placesToRender.find(p =>
+      (p.name && p.name.toLowerCase().includes(state.searchQuery)) ||
       (p.neighborhood && p.neighborhood.toLowerCase().includes(state.searchQuery))
     );
     if (match && state.map) {
-      state.map.flyTo([match.lat, match.lng], 16, { duration: 1.2 });
+      state.map.flyTo({
+        center: [match.lng, match.lat],
+        zoom: 15.8,
+        pitch: state.mapIs3D ? 55 : 0,
+        duration: 1000
+      });
     }
   }
 }
@@ -1837,32 +1962,35 @@ function getDistanceFromLatLonInKm(lat1, lon1, lat2, lon2) {
 }
 
 function renderMarkers() {
-  if (!state.markersLayer) return;
-  state.markersLayer.clearLayers();
+  if (!state.map) return;
+
+  // Limpiar pines anteriores de MapLibre
+  if (state.mapMarkers && state.mapMarkers.length > 0) {
+    state.mapMarkers.forEach(m => { try { m.marker.remove(); } catch(e){} });
+  }
+  state.mapMarkers = [];
 
   const placesToRender = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
 
-  // Filtrar por categoría activa, búsqueda y filtro de día de lluvia
   let filteredPlaces = placesToRender.filter(place => {
+    if (place.active === 0 || !place.lat || !place.lng) return false;
+
     if (state.isRainyFilterActive) {
-      const isIndoor = (place.is_indoor !== 0 && place.is_indoor !== false) || 
-                       place.category === 'shopping' || 
-                       place.category === 'cafes' || 
-                       place.category === 'tango' ||
-                       place.category === 'theatre';
+      const isIndoor = (place.is_indoor !== 0 && place.is_indoor !== false) ||
+                       place.category === "shopping" ||
+                       place.category === "cafes" ||
+                       place.category === "tango" ||
+                       place.category === "theatre";
       if (!isIndoor) return false;
     }
 
-    if (state.activeCategory === "all") {
-      // Todos
-    } else if (state.activeCategory === "nearby") {
-      // Cerca
+    if (state.activeCategory === "all" || state.activeCategory === "nearby") {
+      // Mostrar todos
     } else if (state.activeCategory === "theatre") {
-      const isTheatre = place.category === "theatre" || (place.tag && place.tag.toLowerCase().includes("teatro"));
+      const isTheatre = place.category === "theatre" || place.category === "culture" || (place.tag && place.tag.toLowerCase().includes("teatro"));
       if (!isTheatre) return false;
     } else {
-      const matchCategory = (place.category === state.activeCategory);
-      if (!matchCategory) return false;
+      if (place.category !== state.activeCategory) return false;
     }
 
     if (!state.searchQuery) return true;
@@ -1873,7 +2001,6 @@ function renderMarkers() {
     return nameMatch || barrioMatch || tagMatch;
   });
 
-  // Si es "Cerca de mí", ordenar por distancia
   if (state.activeCategory === "nearby") {
     const userRef = state.userCoords || { lat: -34.6037, lng: -58.3816 };
     filteredPlaces = [...filteredPlaces].sort((a, b) => {
@@ -1883,58 +2010,49 @@ function renderMarkers() {
     });
   }
 
-  // Renderizar pines circulares modernos con micro-icono (Estilo Imagen 3)
+  const catFallback = {
+    food:     { icon: "🥩", color: "#f97316" },
+    pizzeria: { icon: "🍕", color: "#ef4444" },
+    tango:    { icon: "💃", color: "#a855f7" },
+    shopping: { icon: "🛍️", color: "#10b981" },
+    theatre:  { icon: "🎭", color: "#3b82f6" },
+    culture:  { icon: "🏛️", color: "#3b82f6" },
+    cafes:    { icon: "☕", color: "#d97706" },
+    bars:     { icon: "🍸", color: "#ec4899" },
+    dessert:  { icon: "🍦", color: "#06b6d4" }
+  };
+
   filteredPlaces.forEach(place => {
     const cat = state.categories.find(c => c.id === place.category);
-    let iconEmoji = '🥩';
-    let pinColor = '#f97316'; // Naranja/ámbar estilo Imagen 3
-
-    if (place.category === 'tango') {
-      iconEmoji = '💃';
-      pinColor = '#a855f7';
-    } else if (place.category === 'shopping') {
-      iconEmoji = '🛍️';
-      pinColor = '#10b981';
-    } else if (place.category === 'theatre' || (place.tag && place.tag.toLowerCase().includes('teatro'))) {
-      iconEmoji = '🎭';
-      pinColor = '#3b82f6';
-    } else if (place.category === 'cafes' || place.category === 'cafe') {
-      iconEmoji = '☕';
-      pinColor = '#b45309';
-    } else if (cat) {
-      iconEmoji = cat.icon || '📍';
-      pinColor = cat.color || '#ef4444';
-    }
-
+    const def = catFallback[place.category] || { icon: (cat && cat.icon) || "📍", color: (cat && cat.color) || "#f97316" };
+    const iconEmoji = (place.tag && place.tag.toLowerCase().includes("teatro")) ? "🎭" : def.icon;
+    const pinColor = def.color;
     const isSelected = state.selectedPlace && state.selectedPlace.id === place.id;
 
-    const customIcon = L.divIcon({
-      className: `circle-experience-pin ${isSelected ? 'active-pin' : ''}`,
-      html: `
-        <div class="circle-pin-badge" style="--pin-color: ${pinColor};">
-          <span class="circle-pin-emoji">${iconEmoji}</span>
-        </div>
-      `,
-      iconSize: [36, 36],
-      iconAnchor: [18, 18]
-    });
+    const el = document.createElement("div");
+    el.className = `mochu-3d-pin ${isSelected ? "active-pin" : ""}`;
+    el.innerHTML = `
+      <div class="mochu-3d-pin-head" style="--pin-color: ${pinColor};">${iconEmoji}</div>
+      <div class="mochu-3d-pin-tail"></div>
+      <div class="mochu-3d-pin-label">${place.name}</div>
+    `;
 
-    const marker = L.marker([place.lat, place.lng], { icon: customIcon });
-    marker.on("click", (e) => {
-      L.DomEvent.stopPropagation(e);
-      if (state.map && place.lat && place.lng) {
-        state.map.panTo([place.lat, place.lng], { animate: true, duration: 0.35 });
-      }
+    el.addEventListener("click", (ev) => {
+      ev.stopPropagation();
       openPlaceModal(place);
     });
-    state.markersLayer.addLayer(marker);
+
+    const marker = new maplibregl.Marker({ element: el, anchor: "bottom" })
+      .setLngLat([place.lng, place.lat])
+      .addTo(state.map);
+
+    state.mapMarkers.push({ id: place.id, marker, el });
   });
 
-  // Actualizar el carrusel horizontal inferior con los lugares filtrados
   renderMapCarousel(filteredPlaces);
 }
 
-// ==================== CARRUSEL DE EXPERIENCIAS INFERIOR (ESTILO IMAGEN 2) ====================
+// ==================== CARRUSEL DE EXPERIENCIAS INFERIOR ====================
 function renderMapCarousel(places) {
   const container = document.getElementById("map-carousel-scroll");
   if (!container) return;
@@ -1945,19 +2063,19 @@ function renderMapCarousel(places) {
   }
 
   container.innerHTML = places.map(place => {
-    const photoUrl = (place.photos && place.photos.length > 0) ? place.photos[0] : (place.image || 'splash-bg.jpg');
+    const photoUrl = (place.photos && place.photos.length > 0) ? place.photos[0] : (place.image || "splash-bg.jpg");
     const isSelected = state.selectedPlace && state.selectedPlace.id === place.id;
     const cat = state.categories.find(c => c.id === place.category);
-    const catName = cat ? cat.name : (place.category === 'food' ? 'Parrilla' : (place.category === 'tango' ? 'Tango' : 'Recomendado'));
+    const catName = cat ? cat.name : (place.category === "food" ? "Parrilla" : (place.category === "tango" ? "Tango" : "Recomendado"));
 
-    let distHtml = '';
+    let distHtml = "";
     if (state.userCoords) {
       const dKm = getDistanceFromLatLonInKm(state.userCoords.lat, state.userCoords.lng, place.lat, place.lng);
       distHtml = dKm < 1 ? `🚶 ${Math.round(dKm * 1000)} m` : `🚗 ${dKm.toFixed(1)} km`;
     }
 
     return `
-      <div class="carousel-card ${isSelected ? 'selected' : ''}" id="carousel-card-${place.id}" onclick="selectPlaceFromCarousel('${place.id}')">
+      <div class="carousel-card ${isSelected ? "selected" : ""}" id="carousel-card-${place.id}" onclick="selectPlaceFromCarousel('${place.id}')">
         <div class="carousel-card-img-wrap">
           <img src="${photoUrl}" alt="${place.name}" class="carousel-img" loading="lazy">
           <span class="carousel-cat-tag">${catName}</span>
@@ -1965,12 +2083,12 @@ function renderMapCarousel(places) {
         <div class="carousel-card-info">
           <div class="carousel-card-title">${place.name}</div>
           <div class="carousel-card-meta">
-            <span class="carousel-stars">⭐ ${place.rating || '4.9'}</span>
-            ${distHtml ? `<span class="carousel-dot">•</span><span class="carousel-dist">${distHtml}</span>` : ''}
+            <span class="carousel-stars">⭐ ${place.rating || "4.9"}</span>
+            ${distHtml ? `<span class="carousel-dot">•</span><span class="carousel-dist">${distHtml}</span>` : ""}
           </div>
           <div class="carousel-card-footer">
-            <span class="carousel-barrio">${place.neighborhood || 'BsAs'}</span>
-            <span class="carousel-price">${place.price || '$'}</span>
+            <span class="carousel-barrio">${place.neighborhood || "BsAs"}</span>
+            <span class="carousel-price">${place.price || "$"}</span>
           </div>
         </div>
       </div>
@@ -1982,12 +2100,8 @@ function selectPlaceFromCarousel(placeId) {
   const places = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
   const p = places.find(item => item.id === placeId);
   if (!p) return;
-  if (state.map && p.lat && p.lng) {
-    state.map.panTo([p.lat, p.lng], { animate: true, duration: 0.35 });
-  }
   openPlaceModal(p);
 }
-
 
 function locateUser(silent = false) {
   if (!navigator.geolocation) {
@@ -2002,27 +2116,26 @@ function locateUser(silent = false) {
       state.userCoords = { lat, lng };
 
       if (state.userLocationMarker) {
-        state.map.removeLayer(state.userLocationMarker);
+        try { state.userLocationMarker.remove(); } catch(e){}
       }
 
-      const userIcon = L.divIcon({
-        className: "user-gps-pin",
-        html: `<div style="
-          background: #3b82f6;
-          width: 20px;
-          height: 20px;
-          border-radius: 50%;
-          border: 3px solid #ffffff;
-          box-shadow: 0 0 0 8px rgba(59, 130, 246, 0.4);
-        "></div>`,
-        iconSize: [20, 20],
-        iconAnchor: [10, 10]
-      });
+      const dot = document.createElement("div");
+      dot.className = "user-gps-dot-3d";
+      state.userLocationMarker = new maplibregl.Marker({ element: dot })
+        .setLngLat([lng, lat])
+        .addTo(state.map);
 
-      state.userLocationMarker = L.marker([lat, lng], { icon: userIcon }).addTo(state.map);
-      state.map.setView([lat, lng], 15);
+      const distToBsAs = getDistanceFromLatLonInKm(lat, lng, -34.6037, -58.3816);
+      // Si el usuario tocó el botón 📍 explícitamente o está en BsAs, volamos a su ubicación
+      if (!silent || distToBsAs < 60) {
+        state.map.flyTo({
+          center: [lng, lat],
+          zoom: 15.2,
+          pitch: state.mapIs3D ? 52 : 0,
+          duration: 900
+        });
+      }
 
-      // Si el modal está abierto, refrescar la distancia en vivo
       if (state.selectedPlace) {
         updateModalContent(state.selectedPlace);
       }
@@ -2075,15 +2188,15 @@ function renderFilterChips() {
   const container = document.querySelector(".map-filters");
   if (!container || !state.categories || state.categories.length === 0) return;
 
-  const chipsHtml = state.categories.map(c => `
-    <button class="filter-chip ${state.activeCategory === c.id ? 'active' : ''}" data-category="${c.id}" id="btn-filter-${c.id}">
-      ${c.icon} ${c.name}
-    </button>
-  `).join("") + `
+  const chipsHtml = `
     <button class="filter-chip ${state.activeCategory === 'all' ? 'active' : ''}" data-category="all" id="btn-filter-all">
       🗺️ Todos
     </button>
-  `;
+  ` + state.categories.map(c => `
+    <button class="filter-chip ${state.activeCategory === c.id ? 'active' : ''}" data-category="${c.id}" id="btn-filter-${c.id}">
+      ${c.icon} ${c.name}
+    </button>
+  `).join("");
 
   container.innerHTML = chipsHtml;
   initFilters();
@@ -2120,16 +2233,20 @@ function openPlaceModal(place) {
   closeReviewForm();
   loadPlaceReviews(place.id);
 
-  // Centrar el mapa con un offset vertical para que el pin se vea en la MITAD SUPERIOR del mapa (no tapado por la tarjeta)
+  // Resaltar pin seleccionado y volar suavemente en 3D dejando el pin visible en la mitad superior
+  if (state.mapMarkers) {
+    state.mapMarkers.forEach(m => m.el.classList.toggle("active-pin", m.id === place.id));
+  }
   if (state.map && place.lat && place.lng) {
     try {
-      const targetZoom = Math.max(state.map.getZoom(), 15);
-      const targetPoint = state.map.project([place.lat, place.lng], targetZoom).subtract([0, 110]);
-      const targetLatLng = state.map.unproject(targetPoint, targetZoom);
-      state.map.setView(targetLatLng, targetZoom, { animate: true, duration: 0.4 });
-    } catch(e) {
-      state.map.panTo([place.lat, place.lng], { animate: true });
-    }
+      state.map.flyTo({
+        center: [place.lng, place.lat - 0.0020],
+        zoom: Math.max(state.map.getZoom(), 15.5),
+        pitch: state.mapIs3D ? 56 : 0,
+        duration: 750,
+        essential: true
+      });
+    } catch (e) {}
   }
 
   const modal = document.getElementById("place-modal");
@@ -2766,14 +2883,55 @@ async function loadPlaceReviews(placeId) {
 
 // 12. Navegación y Trazado de Rutas en el Mapa (OSRM)
 function clearCurrentRouteLayersOnly() {
-  if (state.currentRouteLayer && state.map) {
-    state.map.removeLayer(state.currentRouteLayer);
-    state.currentRouteLayer = null;
-  }
-  if (state.routeGlowLayer && state.map) {
-    state.map.removeLayer(state.routeGlowLayer);
-    state.routeGlowLayer = null;
-  }
+  state.currentRouteGeoJson = null;
+  state.currentRouteStyle = null;
+  if (!state.map) return;
+  try {
+    if (state.map.getLayer("mochu-route-line")) state.map.removeLayer("mochu-route-line");
+    if (state.map.getLayer("mochu-route-glow")) state.map.removeLayer("mochu-route-glow");
+    if (state.map.getSource("mochu-route")) state.map.removeSource("mochu-route");
+  } catch (e) {}
+}
+
+function restoreRouteLayersOnMap() {
+  if (!state.map || !state.currentRouteGeoJson) return;
+  try {
+    if (state.map.getSource("mochu-route")) {
+      state.map.getSource("mochu-route").setData(state.currentRouteGeoJson);
+      return;
+    }
+    const st = state.currentRouteStyle || { glow: "#38bdf8", line: "#0284c7", dashed: true };
+    state.map.addSource("mochu-route", {
+      type: "geojson",
+      data: state.currentRouteGeoJson
+    });
+    state.map.addLayer({
+      id: "mochu-route-glow",
+      type: "line",
+      source: "mochu-route",
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: {
+        "line-color": st.glow,
+        "line-width": 10,
+        "line-opacity": 0.38
+      }
+    });
+    const linePaint = {
+      "line-color": st.line,
+      "line-width": 5,
+      "line-opacity": 0.96
+    };
+    if (st.dashed) {
+      linePaint["line-dasharray"] = [1.5, 1.5];
+    }
+    state.map.addLayer({
+      id: "mochu-route-line",
+      type: "line",
+      source: "mochu-route",
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: linePaint
+    });
+  } catch (e) {}
 }
 
 function clearCurrentRoute() {
@@ -2825,13 +2983,11 @@ async function startRoutingFlow(place, mode) {
         start = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         state.userCoords = start;
         if (!state.userLocationMarker && state.map) {
-          const userIcon = L.divIcon({
-            className: "user-gps-pin",
-            html: `<div style="background:#3b82f6; width:20px; height:20px; border-radius:50%; border:3px solid #ffffff; box-shadow:0 0 0 8px rgba(59,130,246,0.4);"></div>`,
-            iconSize: [20, 20],
-            iconAnchor: [10, 10]
-          });
-          state.userLocationMarker = L.marker([start.lat, start.lng], { icon: userIcon }).addTo(state.map);
+          const dot = document.createElement("div");
+          dot.className = "user-gps-dot-3d";
+          state.userLocationMarker = new maplibregl.Marker({ element: dot })
+            .setLngLat([start.lng, start.lat])
+            .addTo(state.map);
         }
       } catch (e) {
         // Denegado o timeout
@@ -2912,28 +3068,33 @@ async function calculateAndDrawRoute(start, dest, place, mode, isSimulated) {
   const glowColor = mode === "walking" ? "#38bdf8" : "#60a5fa";
   const lineColor = mode === "walking" ? "#0284c7" : "#2563eb";
 
-  state.routeGlowLayer = L.polyline(routeCoords, {
-    color: glowColor,
-    weight: 9,
-    opacity: 0.4,
-    lineCap: "round",
-    lineJoin: "round"
-  }).addTo(state.map);
+  // Convertir [lat, lng] -> [lng, lat] para GeoJSON de MapLibre
+  const geoCoords = routeCoords.map(c => [c[1], c[0]]);
+  state.currentRouteGeoJson = {
+    type: "Feature",
+    geometry: {
+      type: "LineString",
+      coordinates: geoCoords
+    }
+  };
+  state.currentRouteStyle = {
+    glow: glowColor,
+    line: lineColor,
+    dashed: mode === "walking"
+  };
 
-  state.currentRouteLayer = L.polyline(routeCoords, {
-    color: lineColor,
-    weight: 5,
-    opacity: 0.95,
-    dashArray: mode === "walking" ? "8, 10" : null,
-    lineCap: "round",
-    lineJoin: "round"
-  }).addTo(state.map);
+  restoreRouteLayersOnMap();
 
-  state.map.fitBounds(state.currentRouteLayer.getBounds(), {
-    paddingTopLeft: [25, 65],
-    paddingBottomRight: [25, 75],
-    maxZoom: 16
-  });
+  if (state.map && geoCoords.length >= 2) {
+    const bounds = new maplibregl.LngLatBounds();
+    geoCoords.forEach(c => bounds.extend(c));
+    state.map.fitBounds(bounds, {
+      padding: { top: 110, bottom: 90, left: 40, right: 40 },
+      maxZoom: 16,
+      pitch: state.mapIs3D ? 48 : 0,
+      duration: 900
+    });
+  }
 
   let distStr = "";
   if (distanceMeters < 1000) {
@@ -3140,7 +3301,7 @@ function navigateToPlaceOnMap(placeId) {
   const target = places.find(p => p.id === placeId);
   if (target) {
     if (state.map) {
-      state.map.flyTo([target.lat, target.lng], 16, { duration: 1.2 });
+      state.map.flyTo({ center: [target.lng, target.lat], zoom: 15.8, pitch: state.mapIs3D ? 55 : 0, duration: 950 });
     }
     setTimeout(() => {
       openPlaceModal(target);
@@ -3306,7 +3467,7 @@ function openPlaceBottomSheet(place) {
 
   // Centrar el mapa suavemente en el lugar tocado
   if (state.map && place.lat && place.lng) {
-    state.map.panTo([place.lat, place.lng], { animate: true, duration: 0.45 });
+    state.map.flyTo({ center: [place.lng, place.lat], zoom: Math.max(state.map.getZoom(), 15.4), pitch: state.mapIs3D ? 54 : 0, duration: 600 });
   }
 
   // Refrescar pines para aplicar clase de pin activo
@@ -3778,7 +3939,7 @@ function goToPlaceFromAi(placeId) {
   const p = places.find(item => item.id === placeId);
   if (p) {
     if (state.map) {
-      state.map.setView([p.lat, p.lng], 16, { animate: true });
+      state.map.flyTo({ center: [p.lng, p.lat], zoom: 15.8, pitch: state.mapIs3D ? 55 : 0, duration: 850 });
     }
     setTimeout(() => {
       openPlaceBottomSheet(p);
@@ -3908,13 +4069,16 @@ function jarvisActivateRainMode() {
 function jarvisActivateSafetyMode() {
   closeMochuAiAssistant(true);
   state.safetyVisible = true;
-  if (state.safetyLayerGroup && state.map && !state.map.hasLayer(state.safetyLayerGroup)) {
-    state.map.addLayer(state.safetyLayerGroup);
-  }
+  applySafetyVisibility();
   const btn = document.getElementById("btn-toggle-safety");
   if (btn) btn.classList.remove("off");
+  const drawerBadge = document.getElementById("drawer-safety-status");
+  if (drawerBadge) {
+    drawerBadge.textContent = "ON";
+    drawerBadge.classList.add("active");
+  }
   if (state.map) {
-    state.map.flyTo([-34.6080, -58.3650], 14, { duration: 1.2 });
+    state.map.flyTo({ center: [-58.3650, -34.6080], zoom: 14, pitch: state.mapIs3D ? 48 : 0, duration: 1100 });
   }
 }
 
