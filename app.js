@@ -4507,3 +4507,20 @@ function openHospitalsOnMap() {
     });
   }
 }
+
+// ==================== AJUSTE AUTOMÁTICO DE VIEWPORT EN IPHONE / iOS SAFARI ====================
+(function initIosViewportSync() {
+  function syncMapSizeIos() {
+    if (state.map && typeof state.map.resize === "function") {
+      try { state.map.resize(); } catch (e) {}
+    }
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", () => {
+      setTimeout(syncMapSizeIos, 120);
+    });
+  }
+  window.addEventListener("orientationchange", () => {
+    setTimeout(syncMapSizeIos, 300);
+  });
+})();

@@ -3818,3 +3818,119 @@ body {
 #recommend-modal .bottom-sheet::-webkit-scrollbar-thumb:hover {
   background: rgba(56, 189, 248, 0.65);
 }
+
+/* ==================== COMPATIBILIDAD IPHONE / iOS SAFARI ==================== */
+html {
+  height: 100%;
+  height: -webkit-fill-available;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: -webkit-fill-available;
+  height: 100dvh;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Evitar estilos nativos azules/grises de Safari en botones */
+button {
+  -webkit-appearance: none;
+  appearance: none;
+  font-family: inherit;
+}
+
+/* Respetar Notch y Dynamic Island de iPhone en Header y Sidebar */
+.app-header {
+  padding-top: calc(8px + env(safe-area-inset-top, 0px)) !important;
+  -webkit-backdrop-filter: blur(10px);
+  flex-shrink: 0;
+}
+
+.tab-navigation {
+  flex-shrink: 0;
+}
+
+.sidebar-drawer {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Garantizar que el canvas WebGL de MapLibre ocupe el 100% real en iOS Safari */
+#tab-map.tab-content.active {
+  position: relative !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  overflow: hidden !important;
+}
+
+#tab-map #map {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Ajuste fino del header para pantallas de iPhone (375px - 430px) sin desbordes */
+@media (max-width: 430px) {
+  .app-header {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+  .header-top-row {
+    gap: 4px !important;
+    min-width: 0 !important;
+  }
+  .brand-section {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .brand-section h1 {
+    font-size: 0.84rem !important;
+    white-space: nowrap !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .btn-unlock-pill {
+    font-size: 0.64rem !important;
+    padding: 5px 8px !important;
+    white-space: nowrap !important;
+  }
+  .lang-switch {
+    padding: 2px !important;
+    gap: 1px !important;
+  }
+  .lang-btn {
+    padding: 3px 4px !important;
+    font-size: 0.74rem !important;
+  }
+}
+
+/* Reglas exclusivas de iOS (evita zoom automático de Safari al tocar inputs y glitches de WebKit) */
+@supports (-webkit-touch-callout: none) {
+  input[type="text"],
+  input[type="url"],
+  input[type="number"],
+  input[type="password"],
+  textarea,
+  select,
+  .ai-input,
+  .input-field {
+    font-size: 16px !important;
+  }
+
+  .mochu-floating-orb {
+    -webkit-transform: translateZ(0);
+    -webkit-backface-visibility: hidden;
+  }
+
+  .scrollable-list {
+    -webkit-overflow-scrolling: touch;
+  }
+}
