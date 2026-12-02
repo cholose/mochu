@@ -1119,7 +1119,7 @@ async function loadPlaces() {
           }
         }));
         try {
-          localStorage.setItem("bsas_places", JSON.stringify(state.places));
+          try { localStorage.setItem("bsas_places", JSON.stringify(state.places)); } catch(e) { try { localStorage.removeItem("bsas_places"); } catch(_){} }
         } catch(e) {}
         renderMarkers();
         renderTangoList();
@@ -1288,7 +1288,7 @@ async function syncPlacesFromCloud(isSilent = true) {
             console.log("⚡ [Auto-Sync Nube] Cambios detectados del Admin. Actualizando interfaz en vivo:", formatted.length, "lugares.");
             state.places = formatted;
             try {
-              localStorage.setItem("bsas_places", JSON.stringify(formatted));
+              try { localStorage.setItem("bsas_places", JSON.stringify(formatted)); } catch(e) { try { localStorage.removeItem("bsas_places"); } catch(_){} }
             } catch(e) {}
 
             renderMarkers();
