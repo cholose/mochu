@@ -2020,7 +2020,7 @@ function renderMarkers() {
       if (!isIndoor) return false;
     }
 
-    if (state.activeCategory === "all" || state.activeCategory === "nearby") {
+    if (state.activeCategory === "all" || state.activeCategory === "nearby" || state.activeCategory === "none") {
       // Mostrar todos
     } else if (state.activeCategory === "theatre") {
       const isTheatre = place.category === "theatre" || place.category === "culture" || (place.tag && place.tag.toLowerCase().includes("teatro"));
