@@ -3,8 +3,7 @@ const state = {
   currentLang: localStorage.getItem("bsas_lang") || "es",
   waiterId: null,
   waiterName: "Isaias",
-  activeCategory: "none",
-  aiMatchedIds: null,
+  activeCategory: "all",
   activeTab: "tab-map",
   searchQuery: "",
   map: null,
@@ -34,31 +33,6 @@ const state = {
   selectedTipPercent: 10,
   exchangeRates: { USD: 1180, EUR: 1280, BRL: 215, updated: false }
 };
-
-
-// ==================== DIÁLOGO PROPIO MOCHU (SIN MOSTRAR DOMINIO GITHUB) ====================
-function showMochuAlert(message, title = "Mochu • BsAs Guide") {
-  const modal = document.getElementById("mochu-dialog-modal");
-  const msgEl = document.getElementById("mochu-dialog-message");
-  const titleEl = document.getElementById("mochu-dialog-title");
-  if (modal && msgEl) {
-    if (titleEl) titleEl.textContent = title;
-    msgEl.textContent = String(message == null ? "" : message);
-    modal.classList.add("active");
-    return;
-  }
-  console.log("[Mochu]", message);
-}
-
-function closeMochuAlert() {
-  const modal = document.getElementById("mochu-dialog-modal");
-  if (modal) modal.classList.remove("active");
-}
-
-// Interceptar window.alert para garantizar que nunca aparezca "cholose.github.io dice"
-try {
-  window.alert = function(msg) { showMochuAlert(msg); };
-} catch (e) {}
 
 // ==================== PWA & SERVICE WORKER ====================
 let deferredPwaPrompt = null;
@@ -109,9 +83,9 @@ function triggerPwaInstall() {
   } else {
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
     if (isIOS) {
-      showMochuAlert("📲 Para instalar BsAs Guide en tu iPhone:\n\n1. Tocá el botón Compartir ⎋ (abajo al centro en Safari).\n2. Deslizá y elegí 'Agregar a pantalla de inicio' ➕.\n\n¡Listo! Te quedará el icono como una app nativa.");
+      alert("📲 Para instalar BsAs Guide en tu iPhone:\n\n1. Tocá el botón Compartir ⎋ (abajo al centro en Safari).\n2. Deslizá y elegí 'Agregar a pantalla de inicio' ➕.\n\n¡Listo! Te quedará el icono como una app nativa.");
     } else {
-      showMochuAlert("📲 Podés instalar esta app desde el menú de tu navegador (los 3 puntos ⋮ arriba a la derecha) eligiendo 'Instalar aplicación' o 'Agregar a pantalla principal'.");
+      alert("📲 Podés instalar esta app desde el menú de tu navegador (los 3 puntos ⋮ arriba a la derecha) eligiendo 'Instalar aplicación' o 'Agregar a pantalla principal'.");
     }
   }
 }
@@ -803,9 +777,9 @@ function initPayPalButtons() {
 
             await savePassToGitHubCloud(newPass);
 
-            showMochuAlert(`🎉 ¡Pago verificado con éxito, ${payerName}!\n\nTu Pase VIP de 21 días quedó 100% ACTIVO.\n¡Disfrutá Buenos Aires con todas las funciones exclusivas!`);
+            alert(`🎉 ¡Pago verificado con éxito, ${payerName}!\n\nTu Pase VIP de 21 días quedó 100% ACTIVO.\n¡Disfrutá Buenos Aires con todas las funciones exclusivas!`);
           } catch (err) {
-            showMochuAlert("⚠️ Error al confirmar tu pago: " + err.message);
+            alert("⚠️ Error al confirmar tu pago: " + err.message);
           }
         },
         onError: function(err) {
@@ -829,7 +803,7 @@ function copyTextToClipboard(text, label = "Dato") {
       navigator.clipboard.writeText(text);
     }
   } catch(e) {}
-  showMochuAlert("📋 ¡" + label + " copiado al portapapeles!\n" + text);
+  alert("📋 ¡" + label + " copiado al portapapeles!\n" + text);
 }
 
 function startInstantCardPayment() {
@@ -880,7 +854,7 @@ async function submitPassVerification(paymentMethod = "Transferencia Local") {
     const paypalInput = document.getElementById("input-paypal-tx-id");
     receipt = paypalInput ? paypalInput.value.trim() : "";
     if (!receipt || receipt.length < 3) {
-      showMochuAlert("⚠️ Por favor ingresá el ID de transacción o correo con el que realizaste el pago en PayPal.");
+      alert("⚠️ Por favor ingresá el ID de transacción o correo con el que realizaste el pago en PayPal.");
       if (paypalInput) paypalInput.focus();
       return;
     }
@@ -888,7 +862,7 @@ async function submitPassVerification(paymentMethod = "Transferencia Local") {
     const localInput = document.getElementById("input-local-receipt");
     receipt = localInput ? localInput.value.trim() : "";
     if (!receipt || receipt.length < 3) {
-      showMochuAlert("⚠️ Por favor ingresá los últimos dígitos del comprobante o el nombre del titular que realizó la transferencia.");
+      alert("⚠️ Por favor ingresá los últimos dígitos del comprobante o el nombre del titular que realizó la transferencia.");
       if (localInput) localInput.focus();
       return;
     }
@@ -983,7 +957,7 @@ function notifyWaiterWhatsApp() {
 async function checkPassApprovalStatus() {
   const passId = (state.pass && state.pass.id) || localStorage.getItem("bsas_pass_id");
   if (!passId) {
-    showMochuAlert("No hay ningún pase registrado en este dispositivo.");
+    alert("No hay ningún pase registrado en este dispositivo.");
     return;
   }
 
@@ -1005,9 +979,9 @@ async function checkPassApprovalStatus() {
     closeUnlockModal();
     updateVipUI();
     if (state.selectedPlace) updateModalContent(state.selectedPlace);
-    showMochuAlert(`🎉 ¡Excelente ${approvedPass.tourist_name}! Tu pago fue CONFIRMADO y tu Pase VIP está 100% ACTIVO por 21 días.`);
+    alert(`🎉 ¡Excelente ${approvedPass.tourist_name}! Tu pago fue CONFIRMADO y tu Pase VIP está 100% ACTIVO por 21 días.`);
   } else {
-    showMochuAlert("⏳ Tu solicitud todavía está en revisión. El administrador o mozo la confirmará apenas verifique la acreditación.");
+    alert("⏳ Tu solicitud todavía está en revisión. El administrador o mozo la confirmará apenas verifique la acreditación.");
   }
 }
 
@@ -1024,7 +998,7 @@ async function submitTouristPin(source = 'default') {
     : (localStorage.getItem("bsas_tourist_name") || "Turista VIP");
 
   if (!pin) {
-    showMochuAlert("Por favor ingresá el PIN de 4 dígitos de tu mozo.");
+    alert("Por favor ingresá el PIN de 4 dígitos de tu mozo.");
     if (pinInput) pinInput.focus();
     return;
   }
@@ -1038,7 +1012,7 @@ async function submitTouristPin(source = 'default') {
   // VALIDACIÓN ESTRICTA: Solo se acepta el PIN del mozo asignado a esta sesión.
   // Es imposible que el PIN de otro mozo (ej. Luna con PIN 1221) desbloquee un enlace perteneciente a Isaias.
   if (!assignedWaiter || !assignedWaiter.pin || String(assignedWaiter.pin).trim() !== pin) {
-    showMochuAlert(`⛔ PIN incorrecto.\n\nEste enlace de atención pertenece exclusivamente al mozo ${assignedName}.\nSolo podés ingresar el PIN de 4 dígitos de ${assignedName}.\n\n(Si te está atendiendo otro mozo, pedile que te comparta su propio código QR).`);
+    alert(`⛔ PIN incorrecto.\n\nEste enlace de atención pertenece exclusivamente al mozo ${assignedName}.\nSolo podés ingresar el PIN de 4 dígitos de ${assignedName}.\n\n(Si te está atendiendo otro mozo, pedile que te comparta su propio código QR).`);
     if (pinInput) {
       pinInput.value = "";
       pinInput.focus();
@@ -1086,7 +1060,7 @@ async function submitTouristPin(source = 'default') {
   // Guardar en la nube passes.json
   await savePassToGitHubCloud(newPass);
 
-  showMochuAlert(`🎉 ¡Excelente ${name}!\n\nTu acceso VIP fue activado en el acto por tu mozo ${matchedWaiter.name} por 21 días.`);
+  alert(`🎉 ¡Excelente ${name}!\n\nTu acceso VIP fue activado en el acto por tu mozo ${matchedWaiter.name} por 21 días.`);
 }
 
 // 3. Carga de lugares
@@ -1996,19 +1970,9 @@ function renderMarkers() {
   }
   state.mapMarkers = [];
 
-  // Mapa 100% vacío / limpio hasta que el usuario busque con Mochu AI o elija una categoría
-  const hasAiResults = Array.isArray(state.aiMatchedIds) && state.aiMatchedIds.length > 0;
-  if (state.activeCategory === "none" && !state.searchQuery && !state.isRainyFilterActive && !hasAiResults) {
-    renderMapCarousel([]);
-    return;
-  }
-
   const placesToRender = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
 
   let filteredPlaces = placesToRender.filter(place => {
-    if (hasAiResults) {
-      return state.aiMatchedIds.includes(place.id);
-    }
     if (place.active === 0 || !place.lat || !place.lng) return false;
 
     if (state.isRainyFilterActive) {
@@ -2020,7 +1984,7 @@ function renderMarkers() {
       if (!isIndoor) return false;
     }
 
-    if (state.activeCategory === "all" || state.activeCategory === "nearby" || state.activeCategory === "none") {
+    if (state.activeCategory === "all" || state.activeCategory === "nearby") {
       // Mostrar todos
     } else if (state.activeCategory === "theatre") {
       const isTheatre = place.category === "theatre" || place.category === "culture" || (place.tag && place.tag.toLowerCase().includes("teatro"));
@@ -2142,7 +2106,7 @@ function selectPlaceFromCarousel(placeId) {
 
 function locateUser(silent = false) {
   if (!navigator.geolocation) {
-    if (!silent) showMochuAlert("Geolocalización no disponible.");
+    if (!silent) alert("Geolocalización no disponible.");
     return;
   }
 
@@ -2178,7 +2142,7 @@ function locateUser(silent = false) {
       }
     },
     () => {
-      if (!silent) showMochuAlert("Activá el GPS para ver tu ubicación.");
+      if (!silent) alert("Activá el GPS para ver tu ubicación.");
     },
     { enableHighAccuracy: true, timeout: 8000 }
   );
@@ -2226,73 +2190,28 @@ function renderFilterChips() {
   const container = document.querySelector(".map-filters");
   if (!container || !state.categories || state.categories.length === 0) return;
 
-  const chipsHtml = state.categories.map(c => `
-    <button class="filter-chip ${state.activeCategory === c.id ? 'active' : ''}" data-category="${c.id}" id="btn-filter-${c.id}">
-      ${c.icon} ${c.name}
-    </button>
-  `).join("") + `
+  const chipsHtml = `
     <button class="filter-chip ${state.activeCategory === 'all' ? 'active' : ''}" data-category="all" id="btn-filter-all">
       🗺️ Todos
     </button>
-    <button class="filter-chip chip-clear-map" data-category="none" id="btn-filter-clear" style="display:${(state.activeCategory !== 'none' || (state.aiMatchedIds && state.aiMatchedIds.length > 0) || state.isRainyFilterActive) ? 'inline-flex' : 'none'};">
-      🧹 Limpiar
+  ` + state.categories.map(c => `
+    <button class="filter-chip ${state.activeCategory === c.id ? 'active' : ''}" data-category="${c.id}" id="btn-filter-${c.id}">
+      ${c.icon} ${c.name}
     </button>
-  `;
+  `).join("");
 
   container.innerHTML = chipsHtml;
   initFilters();
-}
-
-function updateClearChipVisibility() {
-  const clearBtn = document.getElementById("btn-filter-clear");
-  if (!clearBtn) return;
-  const hasPins = state.activeCategory !== "none" || (Array.isArray(state.aiMatchedIds) && state.aiMatchedIds.length > 0) || state.isRainyFilterActive;
-  clearBtn.style.display = hasPins ? "inline-flex" : "none";
-}
-
-function fitMapToVisibleMarkers() {
-  if (!state.map || !state.mapMarkers || state.mapMarkers.length === 0 || typeof maplibregl === "undefined") return;
-  try {
-    if (state.mapMarkers.length === 1) {
-      const ll = state.mapMarkers[0].marker.getLngLat();
-      state.map.flyTo({ center: [ll.lng, ll.lat], zoom: 15.6, pitch: state.mapIs3D ? 55 : 0, duration: 850 });
-    } else {
-      const bounds = new maplibregl.LngLatBounds();
-      state.mapMarkers.forEach(m => bounds.extend(m.marker.getLngLat()));
-      state.map.fitBounds(bounds, {
-        padding: { top: 110, bottom: 85, left: 45, right: 45 },
-        maxZoom: 15.2,
-        pitch: state.mapIs3D ? 48 : 0,
-        duration: 850
-      });
-    }
-  } catch (e) {}
 }
 
 function initFilters() {
   const chips = document.querySelectorAll(".filter-chip");
   chips.forEach(chip => {
     chip.addEventListener("click", () => {
-      const cat = chip.dataset.category;
-      state.aiMatchedIds = null;
-      state.searchQuery = "";
-
-      if (cat === "none" || state.activeCategory === cat) {
-        // Limpiar el mapa y dejarlo 100% vacío
-        state.activeCategory = "none";
-        state.isRainyFilterActive = false;
-        chips.forEach(c => c.classList.remove("active"));
-        renderMarkers();
-        updateClearChipVisibility();
-        return;
-      }
-
       chips.forEach(c => c.classList.remove("active"));
       chip.classList.add("active");
-      state.activeCategory = cat;
+      state.activeCategory = chip.dataset.category;
       renderMarkers();
-      updateClearChipVisibility();
-      fitMapToVisibleMarkers();
     });
   });
 }
@@ -2481,7 +2400,7 @@ function updateModalContent(place) {
 function handleTransportClick(e, type) {
   if (!state.isVip) {
     e.preventDefault();
-    showMochuAlert("🔒 Para pedir autos con el destino directo necesitas desbloquear el acceso VIP con el PIN de tu mozo.");
+    alert("🔒 Para pedir autos con el destino directo necesitas desbloquear el acceso VIP con el PIN de tu mozo.");
     openUnlockModal();
     return false;
   }
@@ -2790,7 +2709,7 @@ async function submitReview() {
   const comment = (commentInput ? commentInput.value : "").trim();
 
   if (!comment) {
-    showMochuAlert("Por favor escribí un breve comentario sobre tu experiencia.");
+    alert("Por favor escribí un breve comentario sobre tu experiencia.");
     return;
   }
 
@@ -3538,7 +3457,7 @@ function copyMpAlias() {
       navigator.clipboard.writeText(alias);
     }
   } catch(e) {}
-  showMochuAlert("📋 ¡Alias copiado: " + alias + "!\nPegalo en tu app de Mercado Pago o banco para transferir los $1.000 ARS.");
+  alert("📋 ¡Alias copiado: " + alias + "!\nPegalo en tu app de Mercado Pago o banco para transferir los $1.000 ARS.");
 }
 
 
@@ -3782,15 +3701,12 @@ function appendAiChatMessage(sender, htmlContent) {
   chatBody.scrollTop = chatBody.scrollHeight;
 }
 
-// MOTOR DE INTELIGENCIA DE MOCHU (BUSCADOR UNIVERSAL + COPILOTO JARVIS TOTAL)
-function normalizeSearchText(str) {
-  return (str || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-}
-
+// MOTOR DE INTELIGENCIA DE MOCHU (JARVIS TURÍSTICO)
 function generateMochuAiResponse(query) {
-  const q = normalizeSearchText(query);
-  const places = ((state.places && state.places.length > 0) ? state.places : APP_DATA.places).filter(p => p.active !== 0 && p.lat && p.lng);
+  const q = query.toLowerCase().trim();
+  const places = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
 
+  // Helper para generar tarjetas interactivas
   function makePlaceCards(items) {
     return items.map(p => {
       const img = (p.photos && p.photos.length > 0) ? p.photos[0] : (p.image || 'splash-bg.jpg');
@@ -3799,13 +3715,13 @@ function generateMochuAiResponse(query) {
           <img src="${img}" alt="${p.name}" class="ai-place-thumb">
           <div class="ai-place-info">
             <div class="ai-place-name">${p.name}</div>
-            <div class="ai-place-meta">⭐ ${p.rating || '4.9'} • ${p.neighborhood || 'Buenos Aires'} • ${p.price || '$'}</div>
+            <div class="ai-place-meta">⭐ ${p.rating || '4.9'} • ${p.neighborhood} • ${p.price || '$'}</div>
             <div class="ai-place-btn-row">
               <button type="button" class="btn-ai-view-place" onclick="jarvisViewOnMap('${p.id}')">
-                📍 Ver en mapa
+                📍 Ir al mapa
               </button>
               <button type="button" class="btn-ai-route-place" onclick="jarvisNavigateToPlace('${p.id}')">
-                🧭 Cómo llegar
+                🧭 Trazar ruta
               </button>
             </div>
           </div>
@@ -3814,107 +3730,29 @@ function generateMochuAiResponse(query) {
     }).join("");
   }
 
-  // Helper de búsqueda inteligente sobre todos los campos de un lugar
-  function searchPlacesSmart(rawQuery) {
-    const clean = normalizeSearchText(rawQuery);
-    const stopWords = new Set(["donde", "como", "llego", "llevame", "quiero", "ir", "ver", "mostrame", "mostrar", "buscar", "busca", "hay", "una", "un", "el", "la", "los", "las", "de", "del", "en", "para", "por", "cerca", "mejor", "mejores", "algun", "alguna", "buen", "buena", "buenos", "aires", "que", "me", "recomendas", "recomendar", "recomendame", "con", "sin", "hoy", "ahora"]);
-    const tokens = clean.split(/[^a-z0-9]+/).filter(t => t.length >= 3 && !stopWords.has(t));
 
-    const scored = places.map(p => {
-      const nameN = normalizeSearchText(p.name);
-      const neighN = normalizeSearchText(p.neighborhood);
-      const addrN = normalizeSearchText(p.address);
-      const tagN = normalizeSearchText(p.tag);
-      const tipN = normalizeSearchText((p.tips && p.tips.es) || p.tip_es || "");
-      let score = 0;
-
-      if (clean.includes(nameN) && nameN.length >= 3) score += 100;
-      if (nameN.includes(clean) && clean.length >= 3) score += 80;
-      if (neighN && clean.includes(neighN) && neighN.length >= 4) score += 45;
-
-      tokens.forEach(tok => {
-        if (nameN.includes(tok)) score += 35;
-        if (neighN.includes(tok)) score += 25;
-        if (tagN.includes(tok)) score += 18;
-        if (addrN.includes(tok)) score += 15;
-        if (tipN.includes(tok)) score += 8;
-      });
-      return { place: p, score };
-    }).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
-
-    return scored.map(x => x.place);
-  }
-
-  // 1. LIMPIAR EL MAPA ("limpia el mapa", "saca los pines", "vaciar mapa")
-  if (q.includes("limpia") || q.includes("vaciar") || q.includes("vacio") || q.includes("oculta") || q.includes("sacar pines") || q.includes("saca los pines")) {
-    setTimeout(() => jarvisClearMap(), 700);
-    return {
-      speechText: "Listo, limpié todos los pines para dejarte el mapa 3D completamente despejado.",
-      html: `
-        <div class="ai-command-badge">⚡ ACCIÓN: MAPA 3D LIMPIO</div><br>
-        🧹 <strong>¡Mapa despejado!</strong> Cuando quieras buscar otro lugar, solo pedime.
-      `
-    };
-  }
-
-  // 2. CONTROL DE VISTA 3D / 2D Y ESTILOS DEL MAPA
-  if (q.includes("2d") || q.includes("mapa plano") || q.includes("sacar 3d")) {
-    setTimeout(() => {
-      closeMochuAiAssistant(true);
-      if (state.mapIs3D) toggleMap3DMode();
-    }, 800);
-    return {
-      speechText: "Cambié el mapa a vista 2D plana.",
-      html: `<div class="ai-command-badge">⚡ ACCIÓN: VISTA 2D ACTIVADA</div><br>🗺️ Mapa cambiado a vista 2D.`
-    };
-  }
-  if (q.includes("3d") || q.includes("edificios")) {
-    setTimeout(() => {
-      closeMochuAiAssistant(true);
-      if (!state.mapIs3D) toggleMap3DMode();
-    }, 800);
-    return {
-      speechText: "Activé la vista 3D con los edificios de Buenos Aires.",
-      html: `<div class="ai-command-badge">⚡ ACCIÓN: VISTA 3D ACTIVADA</div><br>🏙️ Edificios 3D de Buenos Aires activados.`
-    };
-  }
-  if (q.includes("estilo apple") || q.includes("mapa apple") || q.includes("minimalista")) {
-    setTimeout(() => { closeMochuAiAssistant(true); setMapStyle3D("positron"); }, 800);
-    return {
-      speechText: "Cambié el diseño del mapa al estilo Apple minimalista.",
-      html: `<div class="ai-command-badge">⚡ ACCIÓN: ESTILO APPLE ACTIVADO</div><br>✨ Mapa cambiado a estilo Apple limpio.`
-    };
-  }
-  if (q.includes("estilo color") || q.includes("estilo turistico") || q.includes("mapa colorido")) {
-    setTimeout(() => { closeMochuAiAssistant(true); setMapStyle3D("bright"); }, 800);
-    return {
-      speechText: "Cambié el mapa al estilo turístico colorido.",
-      html: `<div class="ai-command-badge">⚡ ACCIÓN: ESTILO TURÍSTICO ACTIVADO</div><br>🌿 Mapa cambiado a estilo colorido.`
-    };
-  }
-
-  // 3. HOSPITALES Y GUARDIAS 24HS
-  if (q.includes("hospital") || q.includes("guardia") || q.includes("medico") || q.includes("doctor") || q.includes("urgencia") || q.includes("emergencia") || q.includes("clinica") || q.includes("ambulancia")) {
-    const hosps = places.filter(p => p.category === "hospital").slice(0, 4);
+  // ACCION HOSPITALES Y EMERGENCIAS ("hospital", "guardia", "medico", "urgencia")
+  if (q.includes("hospital") || q.includes("guardia") || q.includes("medico") || q.includes("médico") || q.includes("doctor") || q.includes("urgencia") || q.includes("emergencia") || q.includes("clinica") || q.includes("clínica")) {
+    const hosps = places.filter(p => p.category === "hospital").slice(0, 3);
     setTimeout(() => {
       closeMochuAiAssistant(true);
       openHospitalsOnMap();
-    }, 1200);
+    }, 1600);
     return {
-      speechText: "Encendí los hospitales con guardia 24 horas en el mapa. En emergencia grave llamá gratis al 107 del SAME o al 911.",
+      speechText: "Activé los hospitales con guardia 24 horas en el mapa. En emergencia grave llamá gratis al 107 del SAME o al 911. Tocá cualquier hospital para trazar la ruta o pedir un Uber.",
       html: `
-        <div class="ai-command-badge">⚡ ACCIÓN: GUARDIAS 24HS EN EL MAPA</div><br>
-        🏥 <strong>Hospitales con Guardia 24hs:</strong><br>
-        🚑 <strong>SAME Gratis:</strong> 107 • <strong>Emergencias:</strong> 911<br><br>
+        <div class="ai-command-badge">⚡ ACCIÓN: HOSPITALES & GUARDIAS 24HS EN EL MAPA</div><br>
+        🏥 <strong>Guardias 24hs en Buenos Aires:</strong><br>
+        🚑 <strong>SAME Ambulancia Gratis:</strong> 107 • <strong>Emergencias:</strong> 911<br><br>
         ${makePlaceCards(hosps)}
       `
     };
   }
 
-  // 4. SOPORTE WHATSAPP
+  // ACCION SOPORTE WHATSAPP ("soporte", "ayuda", "whatsapp", "contacto")
   if (q.includes("soporte") || q.includes("whatsapp") || q.includes("contacto") || q.includes("ayuda humana")) {
     return {
-      speechText: "Podés escribirnos directo al soporte por WhatsApp al 11 2314 0019. Te dejo el botón acá abajo.",
+      speechText: "Podés escribirnos directo al soporte por WhatsApp al 11 2314 0019. Te dejo el botón acá abajo para abrir el chat en un toque.",
       html: `
         <div class="ai-command-badge">💬 SOPORTE EN VIVO</div><br>
         ¿Necesitás ayuda directa? Escribinos por WhatsApp ahora:<br><br>
@@ -3924,196 +3762,207 @@ function generateMochuAiResponse(query) {
       `
     };
   }
+  // ACCIÓN 1: MOSTRAR RUTA / LLEVARME A UN LUGAR ("cómo voy a don julio", "llevame a señor tango")
+  if (q.includes("como llego") || q.includes("cómo llego") || q.includes("llevame") || q.includes("llevarme") || q.includes("ruta a") || q.includes("camino a")) {
+    const found = places.find(p => q.includes(p.name.toLowerCase()) || (p.neighborhood && q.includes(p.neighborhood.toLowerCase())));
+    const target = found || places[0];
 
-  // 5. TRAZAR RUTA / LLEVARME A UN LUGAR ESPECÍFICO
-  if (q.includes("como llego") || q.includes("llevame") || q.includes("llevarme") || q.includes("ruta a") || q.includes("camino a") || q.includes("ir a ")) {
-    const matched = searchPlacesSmart(query);
-    const target = matched[0] || places[0];
     setTimeout(() => {
-      jarvisShowPlacesOnMap([target]);
       jarvisNavigateToPlace(target.id);
-    }, 1200);
+    }, 1800);
 
     return {
-      speechText: `¡Entendido! Te trazo la ruta hacia ${target.name} en ${target.neighborhood || 'Buenos Aires'}.`,
+      speechText: `¡Entendido! Te trazo la ruta hacia ${target.name} en ${target.neighborhood}. Podés pedir Uber o ver el camino a pie.`,
       html: `
-        <div class="ai-command-badge">⚡ ACCIÓN: TRAZANDO RUTA EN EL MAPA 3D</div><br>
-        🧭 <strong>Ruta hacia ${target.name}:</strong><br>
+        <div class="ai-command-badge">⚡ ACCIÓN EJECUTADA EN EL MAPA</div><br>
+        🧭 <strong>Trazando ruta hacia ${target.name}...</strong><br>
         ${makePlaceCards([target])}
+        <br>
+        <em>El mapa se centrará y te mostrará el camino y botones de Uber/DiDi.</em>
       `
     };
   }
 
-  // 6. MOSTRAR TODOS LOS LUGARES
-  if (q.includes("mostrame todo") || q.includes("todos los lugares") || q.includes("ver todo") || q === "todos") {
-    setTimeout(() => jarvisFilterCategory("all"), 1000);
-    return {
-      speechText: "Encendí todos los lugares recomendados de Buenos Aires en el mapa 3D.",
-      html: `
-        <div class="ai-command-badge">⚡ ACCIÓN: TODOS LOS LUGARES EN EL MAPA</div><br>
-        🗺️ <strong>Mostrando todos los pines de Mochu en Buenos Aires.</strong>
-      `
-    };
-  }
-
-  // 7. CATEGORÍAS COMPLETAS CONTROLADAS POR LA IA
-  const catIntents = [
-    { cat: "food", keys: ["parrilla", "carne", "asado", "bife", "ojo de bife", "comer", "hambre", "churrasco", "steak"], title: "🥩 Parrillas & Carnes", speech: "Encendí las mejores parrillas argentinas en el mapa 3D." },
-    { cat: "pizzeria", keys: ["pizza", "pizzeria", "fugazzeta", "muzzarella", "empanada", "bodegon"], title: "🍕 Pizzerías & Bodegones", speech: "Te muestro las pizzerías clásicas porteñas en el mapa." },
-    { cat: "tango", keys: ["tango", "show", "milonga", "baile"], title: "💃 Shows de Tango", speech: "Encendí los mejores espectáculos de tango en el mapa 3D." },
-    { cat: "cafes", keys: ["cafe", "merienda", "medialuna", "churro", "desayuno", "chocolate"], title: "☕ Cafés Notables", speech: "Te muestro los cafés históricos y notables de Buenos Aires." },
-    { cat: "bars", keys: ["bar", "trago", "cerveza", "birra", "vino", "malbec", "coctel", "cocktail"], title: "🍸 Bares & Coctelería", speech: "Encendí los mejores bares y vinotecas en el mapa." },
-    { cat: "shopping", keys: ["shopping", "compras", "comprar", "ropa", "galeria", "feria", "souvenir", "mall"], title: "🛍️ Shoppings & Compras", speech: "Te muestro los shoppings y paseos de compras en el mapa." },
-    { cat: "culture", keys: ["teatro", "museo", "cultura", "historia", "paseo", "turismo", "monumento"], title: "🏛️ Museos, Teatros & Cultura", speech: "Encendí los íconos culturales, museos y teatros en el mapa 3D." },
-    { cat: "dessert", keys: ["helado", "heladeria", "postre", "dulce de leche"], title: "🍦 Heladerías & Postres", speech: "Te muestro las mejores heladerías artesanales de Buenos Aires." }
-  ];
-
-  // Si la consulta menciona también un barrio específico (ej. "parrillas en palermo"), filtramos combinado!
-  for (const intent of catIntents) {
-    if (intent.keys.some(k => q.includes(k))) {
-      let list = places.filter(p => p.category === intent.cat);
-      // Verificar si además especificó un barrio
-      const barrioMatches = list.filter(p => p.neighborhood && q.includes(normalizeSearchText(p.neighborhood)));
-      if (barrioMatches.length > 0) {
-        setTimeout(() => jarvisShowPlacesOnMap(barrioMatches), 1100);
-        return {
-          speechText: `Encontré ${barrioMatches.length} opciones en esa zona y te las marqué en el mapa 3D.`,
-          html: `
-            <div class="ai-command-badge">⚡ ACCIÓN: ${barrioMatches.length} PINES EN EL MAPA 3D</div><br>
-            <strong>${intent.title}:</strong><br>
-            ${makePlaceCards(barrioMatches.slice(0, 4))}
-          `
-        };
-      }
-      setTimeout(() => jarvisFilterCategory(intent.cat), 1200);
-      return {
-        speechText: intent.speech,
-        html: `
-          <div class="ai-command-badge">⚡ ACCIÓN: ${intent.title.toUpperCase()} EN EL MAPA</div><br>
-          <strong>${intent.title} recomendados:</strong><br>
-          ${makePlaceCards(list.slice(0, 3))}
-        `
-      };
-    }
-  }
-
-  // 8. MODO DÍA DE LLUVIA
-  if (q.includes("llueve") || q.includes("lluvia") || q.includes("techo") || q.includes("techado")) {
-    setTimeout(() => jarvisActivateRainMode(), 1200);
-    return {
-      speechText: "Activé el modo Día de Lluvia en el mapa 3D. Solo te muestro lugares bajo techo.",
-      html: `
-        <div class="ai-command-badge">⚡ ACCIÓN: MODO LLUVIA ACTIVADO</div><br>
-        🌧️ <strong>Lugares bajo techo encendidos en el mapa:</strong><br>
-        • 🛍️ Galerías Pacífico • 🏛️ Teatro Colón • ☕ Café Tortoni
-      `
-    };
-  }
-
-  // 9. ZONAS SEGURAS
-  if (q.includes("seguro") || q.includes("seguridad") || q.includes("peligro") || q.includes("noche")) {
-    setTimeout(() => jarvisActivateSafetyMode(), 1200);
-    return {
-      speechText: "Encendí el semáforo de zonas seguras en el mapa 3D. En verde tenés Puerto Madero, Recoleta y Palermo.",
-      html: `
-        <div class="ai-command-badge">⚡ ACCIÓN: ZONAS SEGURAS ENCENDIDAS</div><br>
-        🛡️ <strong>Semáforo Porteño:</strong><br>
-        🟢 <strong>Muy seguras:</strong> Puerto Madero, Recoleta, Palermo.<br>
-        🟡 <strong>Precaución de noche:</strong> San Telmo / Microcentro.<br>
-        🔴 <strong>Evitar de noche:</strong> Retiro y Constitución.
-      `
-    };
-  }
-
-  // 10. CERCA DE MÍ / GPS
-  if (q.includes("donde estoy") || q.includes("cerca") || q.includes("alrededor") || q.includes("ubicacion") || q.includes("gps")) {
-    setTimeout(() => jarvisLocateNearby(), 1000);
-    return {
-      speechText: "Te ubiqué por GPS y te muestro los lugares más cercanos a tu posición en el mapa 3D.",
-      html: `
-        <div class="ai-command-badge">⚡ ACCIÓN: GPS Y LUGARES CERCANOS</div><br>
-        📍 <strong>Centrando el mapa en tu ubicación...</strong>
-      `
-    };
-  }
-
-  // 11. CAMBIAR IDIOMA
-  if (q.includes("english") || q.includes("ingles")) {
-    setTimeout(() => setLanguage("en"), 1000);
-    return {
-      speechText: "I have switched Mochu to English. Tell me what you want to find in Buenos Aires!",
-      html: `<div class="ai-command-badge">⚡ ACTION: ENGLISH ACTIVATED</div><br>🇺🇸 <strong>App switched to English!</strong>`
-    };
-  }
-  if (q.includes("portugues")) {
-    setTimeout(() => setLanguage("pt"), 1000);
-    return {
-      speechText: "Mudei o Mochu para português. Me diga o que você quer encontrar em Buenos Aires!",
-      html: `<div class="ai-command-badge">⚡ AÇÃO: PORTUGUÊS ATIVADO</div><br>🇧🇷 <strong>App alterado para Português!</strong>`
-    };
-  }
-
-  // 12. ORGANIZAME EL DÍA (enciende los 3 lugares del itinerario en el mapa 3D!)
-  if (q.includes("organiza") || q.includes("itinerario") || q.includes("recorrido") || q.includes("dia") || q.includes("tarde")) {
-    const parrilla = places.find(p => p.id === "p1" || p.category === "food") || places[0];
-    const cafe = places.find(p => p.id === "c1" || p.category === "cafes") || places[1];
-    const tango = places.find(p => p.category === "tango") || places[2];
-    const trio = [parrilla, cafe, tango].filter(Boolean);
-    setTimeout(() => jarvisShowPlacesOnMap(trio, false), 1400);
-
-    return {
-      speechText: "Te armé un día perfecto en Buenos Aires y marqué las 3 paradas en el mapa 3D: almuerzo en parrilla, merienda en café notable y show de tango a la noche.",
-      html: `
-        <div class="ai-command-badge">⚡ ITINERARIO MARCADO EN EL MAPA 3D</div><br>
-        🗺️ <strong>Tu Día Perfecto en Buenos Aires:</strong><br><br>
-        ☀️ <strong>1. Almuerzo:</strong> ${makePlaceCards([parrilla])}<br>
-        ☕ <strong>2. Merienda:</strong> ${makePlaceCards([cafe])}<br>
-        🌙 <strong>3. Noche de Tango:</strong> ${makePlaceCards([tango])}
-      `
-    };
-  }
-
-  // 13. BUSCADOR UNIVERSAL POR NOMBRE, BARRIO, DIRECCIÓN O PALABRA CLAVE
-  const smartMatches = searchPlacesSmart(query);
-  if (smartMatches.length === 1) {
-    const hit = smartMatches[0];
+  // ACCIÓN 2: FILTRAR POR CATEGORÍA DIRECTAMENTE EN EL MAPA ("mostrame parrillas", "quiero comer asado", "buscá tango", "teatros")
+  if (q.includes("parrilla") || q.includes("carne") || q.includes("asado") || q.includes("comer") || q.includes("hambre") || q.includes("bife")) {
     setTimeout(() => {
-      jarvisShowPlacesOnMap([hit]);
-      openPlaceModal(hit);
-    }, 1100);
+      jarvisFilterCategory("food");
+    }, 2000);
+
+    const list = places.filter(p => p.category === "food").slice(0, 3);
     return {
-      speechText: `Encontré ${hit.name} en ${hit.neighborhood || 'Buenos Aires'}. Te lo muestro ahora en el mapa 3D.`,
+      speechText: "Filtré el mapa para mostrarte las mejores parrillas argentinas. Mirá las opciones en pantalla.",
       html: `
-        <div class="ai-command-badge">⚡ ENCONTRADO EN EL MAPA 3D</div><br>
-        ${makePlaceCards([hit])}
+        <div class="ai-command-badge">⚡ ACCIÓN: FILTRO DE PARRILLAS ACTIVADO</div><br>
+        🥩 <strong>Las Mejores Parrillas Recomendadas:</strong><br>
+        ${makePlaceCards(list)}
+        <br>
+        <em>Tocá cualquier lugar para ver la ficha completa.</em>
       `
     };
   }
 
-  if (smartMatches.length > 1) {
-    const topMatches = smartMatches.slice(0, 6);
-    setTimeout(() => jarvisShowPlacesOnMap(topMatches), 1100);
+  if (q.includes("tango") || q.includes("show") || q.includes("milonga")) {
+    setTimeout(() => {
+      jarvisFilterCategory("tango");
+    }, 2000);
+
+    const list = places.filter(p => p.category === "tango").slice(0, 3);
     return {
-      speechText: `Encontré ${topMatches.length} lugares para tu búsqueda y los encendí en el mapa 3D.`,
+      speechText: "Activé el filtro de espectáculos de tango en el mapa. Te seleccioné los shows con cena y orquesta en vivo más destacados.",
       html: `
-        <div class="ai-command-badge">⚡ ${topMatches.length} RESULTADOS EN EL MAPA 3D</div><br>
-        🔍 <strong>Resultados para "${query}":</strong><br>
-        ${makePlaceCards(topMatches.slice(0, 4))}
+        <div class="ai-command-badge">⚡ ACCIÓN: FILTRO DE TANGO ACTIVADO</div><br>
+        💃 <strong>Shows de Tango Recomendados:</strong><br>
+        ${makePlaceCards(list)}
       `
     };
   }
 
-  // RESPUESTA GENERAL CUANDO NO HUBO COINCIDENCIA
+  if (q.includes("teatro") || q.includes("corrientes") || q.includes("colon") || q.includes("colón")) {
+    setTimeout(() => {
+      jarvisFilterCategory("theatre");
+    }, 2000);
+
+    const list = places.filter(p => p.category === "theatre" || (p.tag && p.tag.toLowerCase().includes("teatro"))).slice(0, 3);
+    return {
+      speechText: "Filtré los teatros y paseos culturales en el mapa de calle Corrientes y el Teatro Colón.",
+      html: `
+        <div class="ai-command-badge">⚡ ACCIÓN: TEATROS ACTIVADOS EN EL MAPA</div><br>
+        🎭 <strong>Teatros y Cultura Porteña:</strong><br>
+        ${makePlaceCards(list.length > 0 ? list : [places[0]])}
+      `
+    };
+  }
+
+  // ACCIÓN 3: DÍA DE LLUVIA ("está lloviendo", "lugares techados")
+  if (q.includes("llueve") || q.includes("lluvia") || q.includes("techo") || q.includes("techado")) {
+    setTimeout(() => {
+      jarvisActivateRainMode();
+    }, 2000);
+
+    return {
+      speechText: "Activé el modo Día de Lluvia en el mapa. Te estoy mostrando únicamente actividades bajo techo como Galerías Pacífico, el Teatro Colón y cafés notables.",
+      html: `
+        <div class="ai-command-badge">⚡ ACCIÓN: MODO LLUVIA ACTIVADO EN EL MAPA</div><br>
+        🌧️ <strong>Lugares bajo techo activados:</strong><br><br>
+        • 🛍️ <strong>Galerías Pacífico:</strong> Frescos de cúpula histórica y shopping techado.<br>
+        • 🏛️ <strong>Teatro Colón:</strong> Visita guiada bajo techo.<br>
+        • ☕ <strong>Café Tortoni:</strong> Chocolate con churros caliente.<br><br>
+        <em>El mapa ahora solo te muestra opciones bajo techo.</em>
+      `
+    };
+  }
+
+  // ACCIÓN 4: ZONAS SEGURAS ("zonas seguras", "es seguro", "peligro")
+  if (q.includes("seguro") || q.includes("seguridad") || q.includes("peligro") || q.includes("noche")) {
+    setTimeout(() => {
+      jarvisActivateSafetyMode();
+    }, 2000);
+
+    return {
+      speechText: "Encendí el mapa de zonas seguras de Buenos Aires. En verde tenés Puerto Madero y Recoleta, las zonas más vigiladas. De noche te recomiendo usar Uber o DiDi en lugar de taxis en la calle.",
+      html: `
+        <div class="ai-command-badge">⚡ ACCIÓN: SEMÁFORO DE SEGURIDAD ENCENDIDO</div><br>
+        🛡️ <strong>Consejos de Seguridad para Turistas:</strong><br><br>
+        🟢 <strong>Zonas 100% Seguras:</strong> Puerto Madero (custodiada por Prefectura) y Recoleta.<br>
+        🟡 <strong>Precaución de noche:</strong> San Telmo y Microcentro tarde.<br>
+        🚕 <strong>Transporte:</strong> Usá los botones de Uber o DiDi de la app.<br><br>
+        <em>Mirá los polígonos de colores que aparecieron en el mapa.</em>
+      `
+    };
+  }
+
+  // ACCIÓN 5: UBICACIÓN Y CERCA DE MÍ ("dónde estoy", "cerca de mí")
+  if (q.includes("donde estoy") || q.includes("dónde estoy") || q.includes("cerca") || q.includes("alrededor")) {
+    setTimeout(() => {
+      jarvisLocateNearby();
+    }, 1500);
+
+    return {
+      speechText: "Te ubiqué por GPS en el mapa y te ordené los lugares más cercanos a tu posición.",
+      html: `
+        <div class="ai-command-badge">⚡ ACCIÓN: UBICANDO POR GPS EN EL MAPA</div><br>
+        📍 <strong>Buscando los lugares más cercanos a vos...</strong><br>
+        <em>El mapa se centró en tu ubicación GPS.</em>
+      `
+    };
+  }
+
+  // ACCIÓN 6: CAMBIAR IDIOMA ("switch to english", "mudar para portugues")
+  if (q.includes("english") || q.includes("ingles") || q.includes("inglés")) {
+    setTimeout(() => { setLanguage("en"); }, 1200);
+    return {
+      speechText: "I have switched the application to English for you. How can I help you explore Buenos Aires today?",
+      html: `
+        <div class="ai-command-badge">⚡ ACTION: SWITCHED TO ENGLISH</div><br>
+        🇺🇸 <strong>Language updated to English!</strong><br>
+        Feel free to ask for steakhouses, tango shows, or safe walking routes.
+      `
+    };
+  }
+
+  if (q.includes("portugues") || q.includes("português")) {
+    setTimeout(() => { setLanguage("pt"); }, 1200);
+    return {
+      speechText: "Mudei o idioma da aplicação para português. Como posso te ajudar a descobrir Buenos Aires hoje?",
+      html: `
+        <div class="ai-command-badge">⚡ AÇÃO: IDIOMA ALTERADO PARA PORTUGUÊS</div><br>
+        🇧🇷 <strong>Aplicativo atualizado para Português!</strong><br>
+        Pode me perguntar sobre onde comer picanha ou onde assistir ao melhor show de tango.
+      `
+    };
+  }
+
+  // ACCIÓN 7: ORGANIZAME EL DÍA
+  if (q.includes("organiza") || q.includes("itinerario") || q.includes("recorrido") || q.includes("dia") || q.includes("tarde")) {
+    const parrilla = places.find(p => p.id === 'don_julio' || p.category === 'food') || places[0];
+    const cafe = places.find(p => p.id === 'tortoni' || p.category === 'cafes') || places[1];
+    const tango = places.find(p => p.id === 'senor_tango' || p.category === 'tango') || places[2];
+
+    return {
+      speechText: "¡Te armé un recorrido ideal para tu día en Buenos Aires! Arrancamos al mediodía con asado, media tarde en un café notable, y cerramos con un show de tango de nivel mundial. Tocá cualquier parada para ver cómo llegar.",
+      html: `
+        🗺️ <strong>¡Tu Día Perfecto en Buenos Aires está listo!</strong><br><br>
+        ☀️ <strong>1. Almuerzo Criollo:</strong><br>
+        ${makePlaceCards([parrilla])}
+        <br>
+        ☕ <strong>2. Merienda Porteña:</strong><br>
+        ${makePlaceCards([cafe])}
+        <br>
+        🌙 <strong>3. Gran Noche de Tango:</strong><br>
+        ${makePlaceCards([tango])}
+      `
+    };
+  }
+
+  // ACCIÓN 8: VER UN LUGAR ESPECÍFICO POR NOMBRE
+  const matchDirect = places.find(p => q.includes(p.name.toLowerCase()));
+  if (matchDirect) {
+    setTimeout(() => {
+      jarvisViewOnMap(matchDirect.id);
+    }, 1500);
+
+    return {
+      speechText: `¡Excelente lugar! Te abro la ficha de ${matchDirect.name} en el mapa con fotos, carta y tips del mozo.`,
+      html: `
+        <div class="ai-command-badge">⚡ ACCIÓN: ABRIENDO FICHA EN EL MAPA</div><br>
+        ${makePlaceCards([matchDirect])}
+      `
+    };
+  }
+
+  // RESPUESTA GENERAL
   return {
-    speechText: "No encontré ese nombre exacto, pero puedo mostrarte parrillas, tango, cafés, hospitales, aeropuertos o cualquier barrio de Buenos Aires. Decime qué querés ver en el mapa.",
+    speechText: "Como tu copiloto en Buenos Aires, puedo manejar el mapa por vos. Pedime buscar parrillas, ver la ruta a cualquier lugar, o decirme qué zona querés visitar.",
     html: `
-      🇦🇷 <strong>¡Soy tu buscador y copiloto del mapa 3D!</strong><br><br>
-      Probá pedirme:<br>
-      • <em>"Buscá Don Julio"</em> o <em>"Obelisco"</em><br>
-      • <em>"Mostrame lugares en Palermo"</em><br>
-      • <em>"¿Cómo llego a El Querandí?"</em><br>
-      • <em>"Hospitales con guardia"</em> • <em>"Modo lluvia"</em><br>
-      • <em>"Limpiá el mapa"</em>
+      🇦🇷 <strong>¡Puedo controlar la app por vos!</strong><br><br>
+      Probá decirme:<br>
+      • <em>"Mostrame parrillas en Palermo"</em><br>
+      • <em>"¿Cómo llego a Señor Tango?"</em><br>
+      • <em>"Activá el modo lluvia"</em><br>
+      • <em>"Mostrame zonas seguras"</em><br>
+      • <em>"Organizame el día"</em><br><br>
+      ${makePlaceCards(places.slice(0, 2))}
     `
   };
 }
@@ -4153,7 +4002,7 @@ function toggleMochuVoiceRecognition() {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   if (!SpeechRecognition) {
-    showMochuAlert("El micrófono no está habilitado en este navegador. Podés escribirle a Mochu directamente en el teclado.");
+    alert("El micrófono no está habilitado en este navegador. Podés escribirle a Mochu directamente en el teclado.");
     return;
   }
 
@@ -4215,40 +4064,11 @@ function toggleMochuVoiceRecognition() {
 
 
 // ==================== FUNCIONES DE CONTROL DE JARVIS SOBRE LA APP ====================
-function jarvisClearMap() {
-  closeMochuAiAssistant(true);
-  state.activeCategory = "none";
-  state.aiMatchedIds = null;
-  state.searchQuery = "";
-  state.isRainyFilterActive = false;
-  clearCurrentRoute();
-  closePlaceModal();
-  document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
-  renderMarkers();
-  updateClearChipVisibility();
-}
-
-function jarvisShowPlacesOnMap(matchedPlaces, shouldCloseAi = true) {
-  if (shouldCloseAi) closeMochuAiAssistant(true);
-  activateTab("tab-map");
-  state.activeCategory = "none";
-  state.isRainyFilterActive = false;
-  state.aiMatchedIds = (matchedPlaces || []).map(p => p.id);
-  document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
-  renderMarkers();
-  updateClearChipVisibility();
-  fitMapToVisibleMarkers();
-}
-
 function jarvisViewOnMap(placeId) {
   closeMochuAiAssistant(true);
-  activateTab("tab-map");
   const places = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
   const p = places.find(item => item.id === placeId);
   if (p) {
-    state.aiMatchedIds = [p.id];
-    renderMarkers();
-    updateClearChipVisibility();
     openPlaceModal(p);
   }
 }
@@ -4258,9 +4078,6 @@ function jarvisNavigateToPlace(placeId) {
   const places = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
   const p = places.find(item => item.id === placeId);
   if (p) {
-    state.aiMatchedIds = [p.id];
-    renderMarkers();
-    updateClearChipVisibility();
     state.selectedPlace = p;
     drawRouteToSelectedPlace("walking");
   }
@@ -4268,34 +4085,23 @@ function jarvisNavigateToPlace(placeId) {
 
 function jarvisFilterCategory(catId) {
   closeMochuAiAssistant(true);
-  activateTab("tab-map");
-  state.aiMatchedIds = null;
-  state.isRainyFilterActive = false;
   state.activeCategory = catId;
   document.querySelectorAll(".filter-chip").forEach(c => {
     c.classList.toggle("active", c.dataset.category === catId);
   });
   renderMarkers();
-  updateClearChipVisibility();
-  fitMapToVisibleMarkers();
 }
 
 function jarvisActivateRainMode() {
   closeMochuAiAssistant(true);
-  activateTab("tab-map");
-  state.aiMatchedIds = null;
-  state.activeCategory = "all";
   state.isRainyFilterActive = true;
   const btn = document.getElementById("btn-toggle-rainy");
   if (btn) btn.classList.add("active");
   renderMarkers();
-  updateClearChipVisibility();
-  fitMapToVisibleMarkers();
 }
 
 function jarvisActivateSafetyMode() {
   closeMochuAiAssistant(true);
-  activateTab("tab-map");
   state.safetyVisible = true;
   applySafetyVisibility();
   const btn = document.getElementById("btn-toggle-safety");
@@ -4312,15 +4118,12 @@ function jarvisActivateSafetyMode() {
 
 function jarvisLocateNearby() {
   closeMochuAiAssistant(true);
-  activateTab("tab-map");
   locateUser(false);
-  state.aiMatchedIds = null;
   state.activeCategory = "nearby";
   document.querySelectorAll(".filter-chip").forEach(c => {
     c.classList.toggle("active", c.dataset.category === "nearby");
   });
   renderMarkers();
-  updateClearChipVisibility();
 }
 
 // ==================== ORBE FLOTANTE ARRASTRABLE APPLE INTELLIGENCE (ASSISTIVETOUCH + SIRI) ====================
@@ -4526,7 +4329,7 @@ function initMochuFloatingOrb() {
     if (!localStorage.getItem("mochu_orb_hint_seen")) {
       setTimeout(() => {
         if (!document.getElementById("mochu-ai-modal")?.classList.contains("active")) {
-          showMochuOrbBubble("✨ Pedime qué buscás en el mapa", 5000);
+          showMochuOrbBubble("✨ Tocá o mantené para hablar", 4500);
         }
         localStorage.setItem("mochu_orb_hint_seen", "1");
       }, 1800);
@@ -4661,7 +4464,6 @@ if (document.readyState === "loading") {
 function openHospitalsOnMap() {
   if (typeof closeSidebarDrawer === "function") closeSidebarDrawer();
   activateTab("tab-map");
-  state.aiMatchedIds = null;
   state.activeCategory = "hospital";
   state.isRainyFilterActive = false;
   document.querySelectorAll(".filter-chip").forEach(c => {
