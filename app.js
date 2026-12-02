@@ -3,7 +3,7 @@ const state = {
   currentLang: localStorage.getItem("bsas_lang") || "es",
   waiterId: null,
   waiterName: "Isaias",
-  activeCategory: "all",
+  activeCategory: null,
   activeTab: "tab-map",
   searchQuery: "",
   map: null,
@@ -1970,6 +1970,12 @@ function renderMarkers() {
   }
   state.mapMarkers = [];
 
+  // Mapa inicial limpio: sin categoría seleccionada ni búsqueda ni modo lluvia, solo queda el pin GPS del usuario
+  if (!state.activeCategory && !state.searchQuery && !state.isRainyFilterActive) {
+    renderMapCarousel([]);
+    return;
+  }
+
   const placesToRender = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
 
   let filteredPlaces = placesToRender.filter(place => {
@@ -1984,7 +1990,7 @@ function renderMarkers() {
       if (!isIndoor) return false;
     }
 
-    if (state.activeCategory === "all" || state.activeCategory === "nearby") {
+    if (!state.activeCategory || state.activeCategory === "all" || state.activeCategory === "nearby") {
       // Mostrar todos
     } else if (state.activeCategory === "theatre") {
       const isTheatre = place.category === "theatre" || place.category === "culture" || (place.tag && place.tag.toLowerCase().includes("teatro"));
@@ -2190,11 +2196,7 @@ function renderFilterChips() {
   const container = document.querySelector(".map-filters");
   if (!container || !state.categories || state.categories.length === 0) return;
 
-  const chipsHtml = `
-    <button class="filter-chip ${state.activeCategory === 'all' ? 'active' : ''}" data-category="all" id="btn-filter-all">
-      🗺️ Todos
-    </button>
-  ` + state.categories.map(c => `
+  const chipsHtml = state.categories.map(c => `
     <button class="filter-chip ${state.activeCategory === c.id ? 'active' : ''}" data-category="${c.id}" id="btn-filter-${c.id}">
       ${c.icon} ${c.name}
     </button>
@@ -2208,9 +2210,16 @@ function initFilters() {
   const chips = document.querySelectorAll(".filter-chip");
   chips.forEach(chip => {
     chip.addEventListener("click", () => {
-      chips.forEach(c => c.classList.remove("active"));
-      chip.classList.add("active");
-      state.activeCategory = chip.dataset.category;
+      const cat = chip.dataset.category;
+      if (state.activeCategory === cat) {
+        // Volver a tocar la misma categoría limpia los pines del mapa
+        chip.classList.remove("active");
+        state.activeCategory = null;
+      } else {
+        chips.forEach(c => c.classList.remove("active"));
+        chip.classList.add("active");
+        state.activeCategory = cat;
+      }
       renderMarkers();
     });
   });
