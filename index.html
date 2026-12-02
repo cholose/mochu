@@ -686,13 +686,8 @@
 
   <!-- TAB 1: MAP VIEW -->
   <main id="tab-map" class="tab-content active">
-    <!-- Map Controls Top: Search & Category Chips -->
+    <!-- Map Controls Top: Category Chips -->
     <div class="map-controls-top">
-      <div class="map-search-box">
-        <span class="search-ico">🔍</span>
-        <input type="text" id="map-search-input" placeholder="Buscar parrilla, tango, teatro, shopping..." oninput="handleMapSearch(this.value)">
-        <button type="button" class="btn-clear-search" id="btn-clear-search" onclick="clearMapSearch()" style="display:none;">✕</button>
-      </div>
       <div class="map-filters" id="map-filters-row">
         <button class="filter-chip" data-category="food" id="btn-filter-food">🥩 Parrillas</button>
         <button class="filter-chip" data-category="tango" id="btn-filter-tango">💃 Tango</button>
@@ -1001,8 +996,8 @@
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="data.js?v=20261202_05"></script>
-  <script src="app.js?v=20261202_05"></script>
+  <script src="data.js?v=20261202_06"></script>
+  <script src="app.js?v=20261202_06"></script>
 
   <!-- MODAL / ASISTENTE MOCHU AI (JARVIS TURÍSTICO EN VIVO) -->
   <div class="modal-overlay" id="mochu-ai-modal" style="display:none;">
