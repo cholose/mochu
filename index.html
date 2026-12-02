@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
 
   <!-- App Styles -->
-  <link rel="stylesheet" href="style.css?v=20261201_04">
+  <link rel="stylesheet" href="style.css?v=20261202_01">
   <style>
     .activation-overlay {
       position: fixed;
@@ -688,20 +688,14 @@
   <main id="tab-map" class="tab-content active">
     <!-- Map Controls Top: Search & Category Chips -->
     <div class="map-controls-top">
-      <div class="map-search-box">
-        <span class="search-ico">🔍</span>
-        <input type="text" id="map-search-input" placeholder="Buscar parrilla, tango, teatro, shopping..." oninput="handleMapSearch(this.value)">
-        <button type="button" class="btn-clear-search" id="btn-clear-search" onclick="clearMapSearch()" style="display:none;">✕</button>
-      </div>
       <div class="map-filters" id="map-filters-row">
-        <button class="filter-chip active" data-category="all" id="btn-filter-all">🗺️ Todos</button>
         <button class="filter-chip" data-category="food" id="btn-filter-food">🥩 Parrillas</button>
         <button class="filter-chip" data-category="tango" id="btn-filter-tango">💃 Tango</button>
-        <button class="filter-chip" data-category="theatre" id="btn-filter-theatre">🎭 Teatros</button>
+        <button class="filter-chip" data-category="cafes" id="btn-filter-cafes">☕ Cafés</button>
         <button class="filter-chip" data-category="shopping" id="btn-filter-shopping">🛍️ Shoppings</button>
-        <button class="filter-chip" data-category="cafes" id="btn-filter-cafes">☕ Cafés & Bares</button>
+        <button class="filter-chip" data-category="culture" id="btn-filter-culture">🏛️ Cultura</button>
         <button class="filter-chip" data-category="hospital" id="btn-filter-hospital">🏥 Guardias 24hs</button>
-        <button class="filter-chip" data-category="nearby" id="btn-filter-nearby">📍 Cerca de mí</button>
+        <button class="filter-chip" data-category="all" id="btn-filter-all">🗺️ Todos</button>
       </div>
     </div>
 
@@ -1002,8 +996,8 @@
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="data.js?v=20261201_03"></script>
-  <script src="app.js?v=20261201_05"></script>
+  <script src="data.js?v=20261202_01"></script>
+  <script src="app.js?v=20261202_01"></script>
 
   <!-- MODAL / ASISTENTE MOCHU AI (JARVIS TURÍSTICO EN VIVO) -->
   <div class="modal-overlay" id="mochu-ai-modal" style="display:none;">
@@ -1027,9 +1021,8 @@
         <div class="ai-msg bot">
           <div class="ai-avatar">🤖</div>
           <div class="ai-bubble">
-            ¡Hola! 👋 Soy <strong>Mochu</strong>, tu asistente de viaje inteligente en Buenos Aires.<br><br>
-            Te puedo recomendar las mejores <strong>parrillas</strong> según tu presupuesto, espectáculos de <strong>tango</strong> con descuento, cafés históricos o <strong>organizarte el recorrido del día</strong>.<br><br>
-            <em>¿Qué tenés ganas de hacer o probar hoy? Escribime o tocá el micrófono para hablar.</em>
+            ¡Hola! 👋 Soy <strong>Mochu AI</strong>, tu buscador y copiloto inteligente en Buenos Aires.<br><br>
+            El mapa está limpio para vos. <strong>Escribime o hablame</strong> qué querés buscar (ej. <em>"Don Julio"</em>, <em>"Parrillas en Palermo"</em>, <em>"Tango"</em>, <em>"Hospital cerca"</em> o <em>"Aeropuerto"</em>) y yo te lo muestro en el mapa 3D al instante.
           </div>
         </div>
       </div>
@@ -1044,6 +1037,8 @@
         <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('¿Qué lugares bajo techo me recomendás si llueve?')">🌧️ Si llueve</button>
         <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('¿Cuáles son los mejores vinos Malbec y dónde probarlos?')">🍷 Vinos Malbec</button>
         <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('¿Cuáles son las zonas más seguras para caminar de noche?')">🛡️ Zonas seguras</button>
+        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('Necesito un hospital con guardia 24hs')">🏥 Guardias 24hs</button>
+        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('Limpiá el mapa')">🧹 Limpiar mapa</button>
       </div>
 
       <!-- Barra de Input con Micrófono y Envío -->
@@ -1083,6 +1078,19 @@
     </div>
     <!-- Burbuja de estado inteligente estilo Dynamic Island -->
     <div id="mochu-orb-bubble" class="mochu-orb-bubble" aria-live="polite"></div>
+  </div>
+
+
+  <!-- DIÁLOGO PROPIO DE MOCHU (REEMPLAZA ALERT NATIVO SIN MOSTRAR DOMINIO GITHUB) -->
+  <div id="mochu-dialog-modal" class="mochu-dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="mochu-dialog-title">
+    <div class="mochu-dialog-card">
+      <div class="mochu-dialog-header">
+        <span class="mochu-dialog-badge">✨</span>
+        <h3 id="mochu-dialog-title">Mochu • BsAs Guide</h3>
+      </div>
+      <div id="mochu-dialog-message" class="mochu-dialog-body"></div>
+      <button type="button" class="mochu-dialog-btn" onclick="closeMochuAlert()">Entendido</button>
+    </div>
   </div>
 
 </body>
