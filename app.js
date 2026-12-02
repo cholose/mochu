@@ -2209,7 +2209,7 @@ function renderFilterChips() {
 function initFilters() {
   const chips = document.querySelectorAll(".filter-chip");
   chips.forEach(chip => {
-    chip.addEventListener("click", () => {
+    chip.onclick = () => {
       const cat = chip.dataset.category;
       if (state.activeCategory === cat) {
         // Volver a tocar la misma categoría limpia los pines del mapa
@@ -2221,7 +2221,20 @@ function initFilters() {
         state.activeCategory = cat;
       }
       renderMarkers();
-    });
+      // Si activó una categoría y hay pines, encuadrarlos suavemente si hace falta
+      if (state.activeCategory && state.map && state.mapMarkers && state.mapMarkers.length > 0 && typeof maplibregl !== "undefined") {
+        try {
+          const bounds = new maplibregl.LngLatBounds();
+          state.mapMarkers.forEach(m => bounds.extend(m.marker.getLngLat()));
+          state.map.fitBounds(bounds, {
+            padding: { top: 130, bottom: 85, left: 45, right: 45 },
+            maxZoom: 14.8,
+            pitch: state.mapIs3D ? 50 : 0,
+            duration: 800
+          });
+        } catch (e) {}
+      }
+    };
   });
 }
 
