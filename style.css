@@ -3752,3 +3752,69 @@ body {
   font-size: 16px !important;
   padding: 2px 6px !important;
 }
+
+/* ==================== CAMPOS OSCUROS MODERNOS (SIN BLANCO) ==================== */
+.input-field,
+#recommend-modal input.input-field,
+#recommend-modal select.input-field,
+#recommend-modal textarea.input-field {
+  background: rgba(15, 23, 42, 0.92) !important;
+  color: #f8fafc !important;
+  border: 1.5px solid rgba(148, 163, 184, 0.28) !important;
+  border-radius: 12px !important;
+  padding: 11px 14px !important;
+  font-size: 0.9rem !important;
+  font-family: inherit !important;
+  outline: none !important;
+  color-scheme: dark;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.input-field::placeholder,
+#recommend-modal textarea.input-field::placeholder {
+  color: #64748b !important;
+}
+
+.input-field:focus,
+#recommend-modal input.input-field:focus,
+#recommend-modal select.input-field:focus,
+#recommend-modal textarea.input-field:focus {
+  border-color: #38bdf8 !important;
+  background: #0b1325 !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22) !important;
+}
+
+.input-field option {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+/* Scrollbar oscura y delgada en modales (elimina barra blanca de Windows) */
+.modal-overlay .bottom-sheet,
+#recommend-modal .bottom-sheet {
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+.modal-overlay .bottom-sheet::-webkit-scrollbar,
+#recommend-modal .bottom-sheet::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modal-overlay .bottom-sheet::-webkit-scrollbar-track,
+#recommend-modal .bottom-sheet::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.4);
+  border-radius: 999px;
+}
+
+.modal-overlay .bottom-sheet::-webkit-scrollbar-thumb,
+#recommend-modal .bottom-sheet::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.38);
+  border-radius: 999px;
+}
+
+.modal-overlay .bottom-sheet::-webkit-scrollbar-thumb:hover,
+#recommend-modal .bottom-sheet::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.65);
+}
