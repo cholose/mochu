@@ -3702,11 +3702,17 @@ function sendMochuAiMessage() {
   inp.value = "";
 
   // Generar respuesta inteligente con la base de datos de Mochu
-  setTimeout(() => {
-    const responseData = generateMochuAiResponse(query);
-    appendAiChatMessage("bot", responseData.html);
-    speakMochuResponse(responseData.speechText || responseData.html);
-  }, 450);
+  setTimeout(async () => {
+    try {
+      const responseData = await Promise.resolve(generateMochuAiResponse(query));
+      if (responseData && responseData.html) {
+        appendAiChatMessage("bot", responseData.html);
+        speakMochuResponse(responseData.speechText || responseData.html);
+      }
+    } catch (err) {
+      console.warn("Error respuesta Mochu AI:", err);
+    }
+  }, 350);
 }
 
 function appendAiChatMessage(sender, htmlContent) {
@@ -3724,7 +3730,7 @@ function appendAiChatMessage(sender, htmlContent) {
 }
 
 // MOTOR DE INTELIGENCIA DE MOCHU (JARVIS TURÍSTICO)
-function generateMochuAiResponse(query) {
+async function generateMochuAiResponse(query) {
   const q = query.toLowerCase().trim();
   const places = (state.places && state.places.length > 0) ? state.places : APP_DATA.places;
 
@@ -3752,6 +3758,174 @@ function generateMochuAiResponse(query) {
     }).join("");
   }
 
+
+  
+  // ==================== NUEVO 1: MI HOTEL (GUARDAR O VOLVER EN 1 TOQUE) ====================
+  if (
+    q.includes("mi hotel") ||
+    q.includes("al hotel") ||
+    q.includes("guardar hotel") ||
+    q.includes("guarda hotel") ||
+    q.includes("guardá hotel") ||
+    q.includes("my hotel") ||
+    q.includes("meu hotel")
+  ) {
+    // Caso A: El usuario da una dirección para guardar su hotel ("mi hotel está en Esmeralda 500")
+    const hotelAddrMatch = query.match(/(?:hotels+(?:est[aá]s+en|ess+en|quedas+en|en)|guard[aá]s+)(.+?)(?:s+comos+mis+hotel)?$/i);
+    const wantsSaveGps = q.includes("ubicacion") || q.includes("ubicación") || q.includes("estoy en") || q.includes("aqui") || q.includes("aquí") || q.includes("aca") || q.includes("acá");
+
+    if (wantsSaveGps && !/d{2,}/.test(q)) {
+      saveCurrentGpsAsHotel();
+      return {
+        speechText: "Guardando tu ubicación actual por GPS como tu hotel. Cuando quieras volver, solo decime: llevame al hotel.",
+        html: `
+          <div class="ai-command-badge">🏨 GUARDANDO UBICACIÓN ACTUAL COMO TU HOTEL</div><br>
+          📍 Estoy guardando tu posición GPS actual como <strong>Mi Hotel</strong>.<br><br>
+          <em>A la noche, tocá el orbe y decime <strong>"Llevame al hotel"</strong> para volver directo.</em>
+        `
+      };
+    }
+
+    if (hotelAddrMatch && hotelAddrMatch[1] && hotelAddrMatch[1].trim().length >= 4 && !q.includes("llevame") && !q.includes("llévame") && !q.includes("volver") && !q.includes("como llego") && !q.includes("cómo llego")) {
+      const addrStr = hotelAddrMatch[1].replace(/como mi hotel/i, "").trim();
+      const geo = await geocodeBuenosAiresAddress(addrStr);
+      if (geo) {
+        saveAddressAsUserHotel("Mi Hotel", geo.shortAddress, geo.lat, geo.lng);
+        pinAddressOnMap3D(geo, false, "🏨 Mi Hotel");
+        return {
+          speechText: `¡Listo! Guardé tu hotel en ${geo.shortAddress}. Cuando quieras volver, solo decime: llevame al hotel.`,
+          html: `
+            <div class="ai-command-badge">🏨 MI HOTEL GUARDADO EN EL MAPA</div><br>
+            ✅ <strong>Mi Hotel:</strong> ${geo.shortAddress}<br><br>
+            Cuando quieras volver, solo decime <em>"Llevame al hotel"</em> o tocá acá:<br><br>
+            <button type="button" onclick="routeToCustomCoords('Mi Hotel', ${geo.lat}, ${geo.lng})" style="background:#0284c7; color:#fff; border:none; padding:9px 13px; border-radius:10px; font-weight:800; cursor:pointer; font-size:0.82rem;">🚶 Trazar Ruta al Hotel</button>
+          `
+        };
+      }
+    }
+
+    // Caso B: Quiere volver a su hotel guardado
+    let savedHotel = null;
+    try { savedHotel = JSON.parse(localStorage.getItem("mochu_user_hotel") || "null"); } catch (e) {}
+
+    if (savedHotel && savedHotel.lat && savedHotel.lng) {
+      setTimeout(() => {
+        closeMochuAiAssistant(true);
+        routeToCustomCoords(savedHotel.name || "Mi Hotel", savedHotel.lat, savedHotel.lng);
+      }, 1100);
+      const uberHotel = `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=${savedHotel.lat}&dropoff[longitude]=${savedHotel.lng}&dropoff[nickname]=${encodeURIComponent(savedHotel.address || "Mi Hotel")}`;
+      return {
+        speechText: `¡Te llevo de vuelta a tu hotel en ${savedHotel.address}! Ya te tracé el camino en el mapa.`,
+        html: `
+          <div class="ai-command-badge">⚡ ACCIÓN: VOLVIENDO A MI HOTEL</div><br>
+          🏨 <strong>${savedHotel.address}</strong><br><br>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" onclick="routeToCustomCoords('Mi Hotel', ${savedHotel.lat}, ${savedHotel.lng})" style="background:#0284c7; color:#fff; border:none; padding:8px 12px; border-radius:10px; font-weight:800; cursor:pointer; font-size:0.8rem;">🚶 Ver Ruta</button>
+            <a href="${uberHotel}" target="_blank" rel="noopener" style="background:#000; color:#fff; border:1px solid rgba(255,255,255,0.25); padding:8px 12px; border-radius:10px; font-weight:800; text-decoration:none; font-size:0.8rem;">🚗 Pedir Uber al Hotel</a>
+          </div>
+        `
+      };
+    }
+
+    return {
+      speechText: "Todavía no guardaste la dirección de tu hotel. Decime por ejemplo: mi hotel está en Esmeralda 500, o tocá el botón para guardar tu ubicación actual.",
+      html: `
+        🏨 <strong>¡Guardá tu Hotel para volver seguro en 1 toque!</strong><br><br>
+        Escribime la dirección (ej. <em>"Mi hotel está en Av. Santa Fe 1800"</em>) o tocá acá si ya estás en tu hotel:<br><br>
+        <button type="button" onclick="saveCurrentGpsAsHotel()" style="background:#10b981; color:#0f172a; border:none; padding:9px 14px; border-radius:10px; font-weight:800; cursor:pointer; font-size:0.82rem;">📍 Guardar mi ubicación actual como Hotel</button>
+      `
+    };
+  }
+
+  // ==================== NUEVO 2: CONVERSOR DE PRECIOS / DIVISAS POR VOZ ====================
+  const moneyMatch = q.match(/(d[d.,]*)s*(k|mil)?s*(pesos|ars|dolares|dólares|usd|u$s|reales|brl|euros|eur)/i);
+  if (moneyMatch && (q.includes("cuanto") || q.includes("cuánto") || q.includes("dolar") || q.includes("dólar") || q.includes("real") || q.includes("euro") || q.includes("pesos") || q.includes("cambio") || q.includes("son") || q.includes("es "))) {
+    let rawNum = moneyMatch[1].replace(/./g, "").replace(",", ".");
+    let amount = parseFloat(rawNum);
+    if (!isNaN(amount) && amount > 0) {
+      if (moneyMatch[2]) amount *= 1000;
+      const unit = moneyMatch[3].toLowerCase();
+      const rates = state.exchangeRates || { USD: 1180, EUR: 1280, BRL: 215 };
+      const fmtArs = n => "$" + Math.round(n).toLocaleString("es-AR") + " ARS";
+
+      if (unit.startsWith("peso") || unit === "ars") {
+        const usd = (amount / rates.USD).toFixed(2);
+        const eur = (amount / rates.EUR).toFixed(2);
+        const brl = (amount / rates.BRL).toFixed(2);
+        return {
+          speechText: `${Math.round(amount)} pesos argentinos equivalen aproximadamente a ${usd} dólares, ${eur} euros o ${brl} reales.`,
+          html: `
+            <div class="ai-command-badge">💵 CONVERSOR EN VIVO</div><br>
+            <strong>${fmtArs(amount)}</strong> equivalen aprox. a:<br><br>
+            🇺🇸 <strong>US$ ${usd}</strong> (Dólares)<br>
+            🇪🇺 <strong>€ ${eur}</strong> (Euros)<br>
+            🇧🇷 <strong>R$ ${brl}</strong> (Reales)<br><br>
+            <button type="button" onclick="closeMochuAiAssistant(); openTipCalculator();" style="background:#334155; color:#fff; border:none; padding:7px 12px; border-radius:8px; font-weight:700; cursor:pointer; font-size:0.78rem;">🧮 Abrir Calculadora Completa</button>
+          `
+        };
+      } else if (unit.startsWith("dolar") || unit.startsWith("dólar") || unit === "usd" || unit === "u$s") {
+        const ars = amount * rates.USD;
+        return {
+          speechText: `${amount} dólares son aproximadamente ${Math.round(ars)} pesos argentinos.`,
+          html: `
+            <div class="ai-command-badge">💵 CONVERSOR EN VIVO</div><br>
+            🇺🇸 <strong>US$ ${amount}</strong> ≈ <strong style="color:#34d399;">${fmtArs(ars)}</strong><br>
+            <span style="font-size:0.75rem; color:#94a3b8;">Cotización ref.: 1 USD ≈ ${rates.USD} ARS</span>
+          `
+        };
+      } else if (unit.startsWith("real") || unit === "brl") {
+        const ars = amount * rates.BRL;
+        return {
+          speechText: `${amount} reales son aproximadamente ${Math.round(ars)} pesos argentinos.`,
+          html: `
+            <div class="ai-command-badge">💵 CONVERSOR EN VIVO</div><br>
+            🇧🇷 <strong>R$ ${amount}</strong> ≈ <strong style="color:#34d399;">${fmtArs(ars)}</strong><br>
+            <span style="font-size:0.75rem; color:#94a3b8;">Cotización ref.: 1 BRL ≈ ${rates.BRL} ARS</span>
+          `
+        };
+      } else if (unit.startsWith("euro") || unit === "eur") {
+        const ars = amount * rates.EUR;
+        return {
+          speechText: `${amount} euros son aproximadamente ${Math.round(ars)} pesos argentinos.`,
+          html: `
+            <div class="ai-command-badge">💵 CONVERSOR EN VIVO</div><br>
+            🇪🇺 <strong>€ ${amount}</strong> ≈ <strong style="color:#34d399;">${fmtArs(ars)}</strong><br>
+            <span style="font-size:0.75rem; color:#94a3b8;">Cotización ref.: 1 EUR ≈ ${rates.EUR} ARS</span>
+          `
+        };
+      }
+    }
+  }
+
+  // ==================== NUEVO 3: DICCIONARIO GASTRONÓMICO PORTEÑO ====================
+  const porteDict = [
+    { keys: ["entraña", "entrana", "skirt"], title: "🥩 Entraña (Skirt Steak)", desc: "Corte fino, súper tierno y sabroso con borde crocante. Es el favorito de los porteños. Pedila <strong>'jugosa'</strong> o <strong>'a punto'</strong> con chimichurri." },
+    { keys: ["molleja", "sweetbread"], title: "🔥 Mollejas (Sweetbreads)", desc: "Achura gourmet súper cremosa por dentro y crocante por fuera. Se come como entrada con mucho <strong>limón exprimido</strong>. ¡Imperdible!" },
+    { keys: ["bife de chorizo", "sirloin", "striploin"], title: "🥩 Bife de Chorizo (Sirloin)", desc: "El corte estrella de la parrilla argentina: grueso, jugoso y con una fina capa de grasa lateral que le da todo el sabor." },
+    { keys: ["ojo de bife", "ribeye"], title: "🥩 Ojo de Bife (Ribeye)", desc: "El corte más tierno y marmolado de la parrilla. Ideal si buscás carne súper blanda y jugosa." },
+    { keys: ["vacío", "vacio", "flank"], title: "🥩 Vacío (Flank Steak)", desc: "Corte clásico de asado argentino, muy sabroso con cuero crocante. Se sirve bien caliente y tierno." },
+    { keys: ["provoleta"], title: "🧀 Provoleta", desc: "Rodaja gruesa de queso provolone a la parrilla, dorado por fuera y derretido por dentro, con orégano y ají molido. Entrada obligatoria." },
+    { keys: ["bondiola"], title: "🥪 Bondiola", desc: "Corte de cerdo súper tierno y jugoso, famoso en los sándwiches de la Costanera con limón y salsa criolla." },
+    { keys: ["matambre"], title: "🍕 Matambre a la Pizza", desc: "Corte fino de carne tiernizada cubierto con salsa de tomate, mozzarella derretida y orégano a la parrilla." },
+    { keys: ["chocotorta"], title: "🍰 Chocotorta", desc: "El postre argentino más famoso: capas de galletitas de chocolate humedecidas en café con crema de dulce de leche y queso crema." },
+    { keys: ["submarino"], title: "☕ Submarino", desc: "Vaso de leche bien caliente donde sumergís una barra entera de chocolate amargo hasta que se derrite. Clásico de los cafés notables." },
+    { keys: ["medialuna"], title: "🥐 Medialunas", desc: "Croissants porteños pequeños y dulces: pedilas <strong>'de manteca'</strong> (más dulces y suaves) o <strong>'de grasa'</strong> (más crocantes y saladas)." },
+    { keys: ["fernet"], title: "🥃 Fernet con Coca", desc: "El trago nacional argentino: licor de hierbas (Branca) con hielo y Coca-Cola. Refrescante, amargo y dulce a la vez." },
+    { keys: ["jugosa", "a punto", "cocida", "punto de la carne", "how to order steak"], title: "🔥 Puntos de la Carne en Argentina", desc: "• <strong>Vuelta y vuelta / Bleu:</strong> sellada por fuera, roja por dentro.<br>• <strong>Jugosa (Medium Rare):</strong> rosada y con jugo (la más recomendada).<br>• <strong>A punto (Medium):</strong> rosada en el centro.<br>• <strong>Bien cocida (Well Done):</strong> sin rojo." }
+  ];
+
+  const dictHit = porteDict.find(entry => entry.keys.some(k => q.includes(k)));
+  if (dictHit && (q.includes("que es") || q.includes("qué es") || q.includes("que son") || q.includes("qué son") || q.includes("significa") || q.includes("como pido") || q.includes("cómo pido") || q.includes("what is") || q.includes("o que é") || q.length < 28)) {
+    return {
+      speechText: dictHit.title.replace(/[^wsáéíóúñÁÉÍÓÚÑ.,()-]/g, "") + ". " + dictHit.desc.replace(/<[^>]+>/g, " "),
+      html: `
+        <div class="ai-command-badge">📖 DICCIONARIO PORTEÑO</div><br>
+        <strong>${dictHit.title}</strong><br><br>
+        ${dictHit.desc}<br><br>
+        <button type="button" onclick="jarvisFilterCategory('food')" style="background:#f97316; color:#fff; border:none; padding:8px 12px; border-radius:10px; font-weight:800; cursor:pointer; font-size:0.8rem;">🥩 Ver Parrillas en el Mapa</button>
+      `
+    };
+  }
 
   // ACCION HOSPITALES Y EMERGENCIAS ("hospital", "guardia", "medico", "urgencia")
   if (q.includes("hospital") || q.includes("guardia") || q.includes("medico") || q.includes("médico") || q.includes("doctor") || q.includes("urgencia") || q.includes("emergencia") || q.includes("clinica") || q.includes("clínica")) {
@@ -3971,6 +4145,56 @@ function generateMochuAiResponse(query) {
         ${makePlaceCards([matchDirect])}
       `
     };
+  }
+
+  
+  // ==================== NUEVO 4: BUSCADOR DE CALLES, ALTURAS Y ESQUINAS EN BUENOS AIRES ====================
+  const looksLikeAddress =
+    /d{2,5}/.test(q) ||
+    /(calle|av.?|avenida|esquina|altura|direccion|dirección|pasaje|diagonal|boulevard)/i.test(q) ||
+    /(donde queda|dónde queda|ubicame|ubícame|buscar|buscame|buscá|llevame a|llévame a|como llego a|cómo llego a|ir a)/i.test(q);
+
+  if (looksLikeAddress) {
+    const wantsRoute = /(llevame|llévame|como llego|cómo llego|ruta|camino|ir a|navegar)/i.test(q);
+    // Limpiar palabras de comando para dejar solo la calle y altura
+    let cleanAddr = query
+      .replace(/^(por favors+)?(llevame a|llévame a|como llego a|cómo llego a|donde queda|dónde queda|buscame|buscá|buscar|ubicame en|ubícame en|ir a|quiero ir a|altura de|dirección|direccion)s+/i, "")
+      .replace(/[¿?¡!]/g, "")
+      .trim();
+
+    if (cleanAddr.length >= 3) {
+      const geo = await geocodeBuenosAiresAddress(cleanAddr);
+      if (geo) {
+        pinAddressOnMap3D(geo, wantsRoute);
+
+        // Buscar los 2 lugares de Mochu más cercanos a esa calle/altura
+        const nearest = [...places]
+          .filter(p => p.active !== 0 && p.lat && p.lng)
+          .map(p => ({ ...p, _dist: getDistanceFromLatLonInKm(geo.lat, geo.lng, p.lat, p.lng) }))
+          .sort((a, b) => a._dist - b._dist)
+          .slice(0, 2);
+
+        const uberAddr = `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=${geo.lat}&dropoff[longitude]=${geo.lng}&dropoff[nickname]=${encodeURIComponent(geo.shortAddress)}`;
+        const safeAddrJs = geo.shortAddress.replace(/'/g, "");
+
+        return {
+          speechText: wantsRoute
+            ? `Encontré ${geo.shortAddress} en Buenos Aires. Ya te tracé la ruta en el mapa 3D.`
+            : `¡Encontré ${geo.shortAddress}! Ya volé el mapa hasta esa altura exacta.`,
+          html: `
+            <div class="ai-command-badge">📍 DIRECCIÓN ENCONTRADA EN BUENOS AIRES</div><br>
+            <strong>${geo.shortAddress}</strong><br>
+            <span style="font-size:0.76rem; color:#94a3b8;">${geo.area || "Ciudad Autónoma de Buenos Aires"}</span><br><br>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+              <button type="button" onclick="routeToCustomCoords('${safeAddrJs}', ${geo.lat}, ${geo.lng})" style="background:#0284c7; color:#fff; border:none; padding:8px 11px; border-radius:10px; font-weight:800; cursor:pointer; font-size:0.78rem;">🚶 Trazar Ruta</button>
+              <a href="${uberAddr}" target="_blank" rel="noopener" style="background:#000; color:#fff; border:1px solid rgba(255,255,255,0.22); padding:8px 11px; border-radius:10px; font-weight:800; text-decoration:none; font-size:0.78rem;">🚗 Uber acá</a>
+              <button type="button" onclick="saveAddressAsUserHotel('Mi Hotel', '${safeAddrJs}', ${geo.lat}, ${geo.lng})" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.45); padding:8px 11px; border-radius:10px; font-weight:800; cursor:pointer; font-size:0.78rem;">🏨 Guardar Hotel</button>
+            </div>
+            ${nearest.length ? '<div style="font-size:0.76rem; color:#cbd5e1; margin-bottom:4px;"><strong>✨ Lugares recomendados cerca de esta altura:</strong></div>' + makePlaceCards(nearest) : ''}
+          `
+        };
+      }
+    }
   }
 
   // RESPUESTA GENERAL
@@ -4244,14 +4468,14 @@ function startDirectOrbVoice() {
       showMochuOrbBubble(promptMsg, 0);
     };
 
-    mochuDirectVoiceRecognition.onresult = (event) => {
+    mochuDirectVoiceRecognition.onresult = async (event) => {
       const transcript = event.results[0][0].transcript;
       if (orb) orb.classList.remove("orb-listening");
       mochuDirectVoiceRecognition = null;
 
-      // Guardar en el historial del chat en segundo plano
+      showMochuOrbBubble("✨ Pensando...", 0);
       appendAiChatMessage("user", transcript);
-      const responseData = generateMochuAiResponse(transcript);
+      const responseData = await Promise.resolve(generateMochuAiResponse(transcript));
       appendAiChatMessage("bot", responseData.html);
 
       // Extraer mensaje breve para la cápsula flotante sobre el mapa
@@ -4524,3 +4748,142 @@ function openHospitalsOnMap() {
     setTimeout(syncMapSizeIos, 300);
   });
 })();
+
+// ==================== GEOCODIFICADOR DE CALLES Y ALTURAS + MI HOTEL (MOCHU AI) ====================
+let mochuAddressMarker = null;
+
+async function geocodeBuenosAiresAddress(rawQuery) {
+  const clean = (rawQuery || "").trim();
+  if (!clean) return null;
+
+  async function queryNominatim(qStr, bounded) {
+    const base = "https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1";
+    const box = "&viewbox=-58.535,-34.525,-58.330,-34.705" + (bounded ? "&bounded=1" : "");
+    const url = `${base}${box}&q=${encodeURIComponent(qStr)}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const res = await fetch(url, {
+        signal: controller.signal,
+        headers: { "Accept-Language": "es" }
+      });
+      clearTimeout(timer);
+      if (!res.ok) return null;
+      const arr = await res.json();
+      return (arr && arr.length > 0) ? arr[0] : null;
+    } catch (e) {
+      clearTimeout(timer);
+      return null;
+    }
+  }
+
+  try {
+    let hit = await queryNominatim(clean + ", Ciudad Autónoma de Buenos Aires, Argentina", true);
+    if (!hit) {
+      hit = await queryNominatim(clean + ", Buenos Aires, Argentina", false);
+    }
+    if (!hit || !hit.lat || !hit.lon) return null;
+
+    const a = hit.address || {};
+    const road = a.road || a.pedestrian || a.neighbourhood || clean;
+    const num = a.house_number ? " " + a.house_number : "";
+    const barrio = a.suburb || a.neighbourhood || a.city_district || "Buenos Aires";
+    const shortAddress = (road + num).trim();
+
+    return {
+      lat: parseFloat(hit.lat),
+      lng: parseFloat(hit.lon),
+      shortAddress: shortAddress || clean,
+      area: barrio,
+      fullDisplay: hit.display_name || shortAddress
+    };
+  } catch (e) {
+    console.warn("Error geocodificando dirección:", e);
+    return null;
+  }
+}
+
+function pinAddressOnMap3D(geo, autoRoute = false, customLabel = null) {
+  if (!state.map || !geo || !geo.lat || !geo.lng) return;
+  activateTab("tab-map");
+
+  if (mochuAddressMarker) {
+    try { mochuAddressMarker.remove(); } catch (e) {}
+    mochuAddressMarker = null;
+  }
+
+  const el = document.createElement("div");
+  el.className = "mochu-3d-pin active-pin";
+  const labelText = customLabel || geo.shortAddress || "Dirección";
+  el.innerHTML = `
+    <div class="mochu-3d-pin-head" style="--pin-color: #0284c7;">${customLabel && customLabel.includes("🏨") ? "🏨" : "📍"}</div>
+    <div class="mochu-3d-pin-tail"></div>
+    <div class="mochu-3d-pin-label">${labelText}</div>
+  `;
+
+  mochuAddressMarker = new maplibregl.Marker({ element: el, anchor: "bottom" })
+    .setLngLat([geo.lng, geo.lat])
+    .addTo(state.map);
+
+  if (autoRoute) {
+    setTimeout(() => {
+      closeMochuAiAssistant(true);
+      routeToCustomCoords(labelText, geo.lat, geo.lng);
+    }, 900);
+  } else {
+    state.map.flyTo({
+      center: [geo.lng, geo.lat],
+      zoom: 16.2,
+      pitch: state.mapIs3D ? 58 : 0,
+      duration: 1000
+    });
+  }
+}
+
+function routeToCustomCoords(name, lat, lng) {
+  closeMochuAiAssistant(true);
+  activateTab("tab-map");
+  const customPlace = {
+    id: "custom_" + Date.now(),
+    name: name || "Destino",
+    lat: parseFloat(lat),
+    lng: parseFloat(lng)
+  };
+  state.selectedPlace = customPlace;
+  state.currentRouteTarget = customPlace;
+  state.currentRouteMode = "walking";
+  startRoutingFlow(customPlace, "walking");
+}
+
+function saveAddressAsUserHotel(name, address, lat, lng) {
+  const hotelObj = {
+    name: name || "Mi Hotel",
+    address: address || "Ubicación guardada",
+    lat: parseFloat(lat),
+    lng: parseFloat(lng)
+  };
+  try {
+    localStorage.setItem("mochu_user_hotel", JSON.stringify(hotelObj));
+  } catch (e) {}
+  if (typeof showMochuOrbBubble === "function") {
+    showMochuOrbBubble("🏨 Hotel guardado: " + hotelObj.address, 3600);
+  }
+  appendAiChatMessage("bot", `<div class="ai-command-badge">🏨 HOTEL GUARDADO</div><br>Guardé <strong>${hotelObj.address}</strong> como tu hotel. Decime <em>"Llevame al hotel"</em> cuando quieras volver.`);
+}
+
+function saveCurrentGpsAsHotel() {
+  if (!navigator.geolocation) {
+    alert("Activá el GPS o escribime la dirección de tu hotel (ej. 'Mi hotel está en Esmeralda 500').");
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      saveAddressAsUserHotel("Mi Hotel", "Mi Hotel (GPS guardado)", pos.coords.latitude, pos.coords.longitude);
+      pinAddressOnMap3D({ lat: pos.coords.latitude, lng: pos.coords.longitude, shortAddress: "Mi Hotel" }, false, "🏨 Mi Hotel");
+    },
+    () => {
+      alert("No pudimos obtener tu GPS. Escribime la calle y altura (ej. 'Mi hotel está en Av. Santa Fe 1800').");
+    },
+    { enableHighAccuracy: true, timeout: 8000 }
+  );
+}

@@ -1,5 +1,5 @@
 // Service Worker para BsAs Local Guide (PWA)
-const CACHE_NAME = 'bsas-guide-v20261202_07';
+const CACHE_NAME = 'bsas-guide-v20261203_01';
 
 const PRECACHE_ASSETS = [
   './',
@@ -48,7 +48,7 @@ self.addEventListener('fetch', (event) => {
 
   // 1. Ignorar métodos que no sean GET y teselas vectoriales 3D de OpenFreeMap
   if (event.request.method !== 'GET') return;
-  if (url.hostname.includes('openfreemap.org')) return;
+  if (url.hostname.includes('openfreemap.org') || url.hostname.includes('nominatim.openstreetmap.org')) return;
 
   // 2. Datos dinámicos (passes.json, reviews.json, GitHub API): Network First, fallback a Cache
   if (url.pathname.endsWith('passes.json') || url.pathname.endsWith('reviews.json') || url.hostname.includes('github')) {

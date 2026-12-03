@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
 
   <!-- App Styles -->
-  <link rel="stylesheet" href="style.css?v=20261202_07">
+  <link rel="stylesheet" href="style.css?v=20261203_01">
   <style>
     .activation-overlay {
       position: fixed;
@@ -996,8 +996,8 @@
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="data.js?v=20261202_07"></script>
-  <script src="app.js?v=20261202_07"></script>
+  <script src="data.js?v=20261203_01"></script>
+  <script src="app.js?v=20261203_01"></script>
 
   <!-- MODAL / ASISTENTE MOCHU AI (JARVIS TURÍSTICO EN VIVO) -->
   <div class="modal-overlay" id="mochu-ai-modal" style="display:none;">
@@ -1030,6 +1030,10 @@
 
       <!-- Sugerencias Rápidas Deslizables -->
       <div class="ai-quick-prompts" id="ai-quick-prompts">
+        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('Av. Corrientes 1400')">📍 Calle y altura</button>
+        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('Llevame a mi hotel')">🏨 Mi Hotel</button>
+        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('¿Cuánto son 50000 pesos en dólares?')">💵 Cambiar $50.000</button>
+        <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('¿Qué es la entraña?')">📖 ¿Qué es entraña?</button>
         <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('¿Cuál es la mejor parrilla cerca de mí?')">🥩 Mejor parrilla cerca</button>
         <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('Organizame el día en Buenos Aires')">🗺️ Organizame el día</button>
         <button type="button" class="ai-prompt-chip" onclick="handlePromptClick('Quiero ver un show de tango hoy a la noche')">💃 Show de Tango</button>
@@ -1042,7 +1046,7 @@
 
       <!-- Barra de Input con Micrófono y Envío -->
       <div class="ai-input-bar">
-        <input type="text" id="ai-user-input" class="ai-input" placeholder="Escribí o hablá con Mochu..." onkeydown="if(event.key==='Enter') sendMochuAiMessage()">
+        <input type="text" id="ai-user-input" class="ai-input" placeholder="Buscá una calle (ej. Santa Fe 3200), lugar o precio..." onkeydown="if(event.key==='Enter') sendMochuAiMessage()">
         <button type="button" id="btn-ai-voice" class="btn-ai-mic" onclick="toggleMochuVoiceRecognition()" title="Hablar por micrófono con Mochu">🎙️</button>
         <button type="button" class="btn-ai-send" onclick="sendMochuAiMessage()" title="Enviar mensaje">➔</button>
       </div>
