@@ -18,7 +18,7 @@ const APP_DATA = {
   "places": [
     {
       "id": "place_mx7ihxki",
-      "category": "food",
+      "category": "tango",
       "name": "Cátulo Tango",
       "neighborhood": "Tomás Manuel de Anchorena",
       "address": "Anchorena 647",
@@ -1913,5 +1913,5 @@ const APP_DATA = {
       "is_active": 1
     }
   ],
-  "version": "20261124_1796299762848"
+  "version": "20261124_1796302732262"
 };
