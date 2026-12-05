@@ -70,6 +70,26 @@ function initPwaSupport() {
   }
 }
 
+function isIosDevice() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+function openIosInstallModal() {
+  const modal = document.getElementById("ios-install-modal");
+  if (!modal) return;
+  const ua = navigator.userAgent || "";
+  const isInAppBrowser = /FBAN|FBAV|Instagram|WhatsApp|Line|Twitter|Snapchat/i.test(ua);
+  const warn = document.getElementById("ios-inapp-warning");
+  if (warn) warn.style.display = isInAppBrowser ? "block" : "none";
+  modal.style.display = "flex";
+}
+
+function closeIosInstallModal() {
+  const modal = document.getElementById("ios-install-modal");
+  if (modal) modal.style.display = "none";
+}
+
 function triggerPwaInstall() {
   if (deferredPwaPrompt) {
     deferredPwaPrompt.prompt();
@@ -80,13 +100,10 @@ function triggerPwaInstall() {
       }
       deferredPwaPrompt = null;
     });
+  } else if (isIosDevice()) {
+    openIosInstallModal();
   } else {
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-    if (isIOS) {
-      alert("📲 Para instalar BsAs Guide en tu iPhone:\n\n1. Tocá el botón Compartir ⎋ (abajo al centro en Safari).\n2. Deslizá y elegí 'Agregar a pantalla de inicio' ➕.\n\n¡Listo! Te quedará el icono como una app nativa.");
-    } else {
-      alert("📲 Podés instalar esta app desde el menú de tu navegador (los 3 puntos ⋮ arriba a la derecha) eligiendo 'Instalar aplicación' o 'Agregar a pantalla principal'.");
-    }
+    alert("📲 Podés instalar esta app desde el menú de tu navegador (los 3 puntos ⋮ arriba a la derecha) eligiendo 'Instalar aplicación' o 'Agregar a pantalla principal'.");
   }
 }
 
