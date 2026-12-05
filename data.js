@@ -1330,7 +1330,7 @@ const APP_DATA = {
         "icon": "🌆",
         "name": "Turismo BA Planner",
         "desc": "Planificador interactivo oficial de la Ciudad. Armá tu itinerario día por día, descubrí paseos y organizá tus actividades.",
-        "url": "https://turismo.buenosaires.gob.ar/es/basic-page/planner",
+        "url": "https://turismo.buenosaires.gob.ar/es",
         "btnText": "Abrir Planificador Turismo BA"
       },
       {
@@ -1913,5 +1913,5 @@ const APP_DATA = {
       "is_active": 1
     }
   ],
-  "version": "20261124_1796463718693"
+  "version": "20261124_1796463795312"
 };
