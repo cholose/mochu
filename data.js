@@ -1377,26 +1377,6 @@ const APP_DATA = {
       }
     },
     {
-      "id": "park_lezama",
-      "category": "parks",
-      "name": "Parque Lezama",
-      "neighborhood": "San Telmo",
-      "address": "Av. Brasil y Defensa, San Telmo",
-      "lat": -34.6269,
-      "lng": -58.3694,
-      "price": "Gratis",
-      "tag": "Barrancas Históricas • San Telmo",
-      "image": "https://images.unsplash.com/photo-1494783367193-149034c05e8f?w=600&auto=format&fit=crop&q=80",
-      "menu_url": "",
-      "is_indoor": 0,
-      "active": 1,
-      "tips": {
-        "es": "🏛️ Uno de los parques más antiguos y bohemios de Buenos Aires, con barrancas arboladas, anfiteatro y el Museo Histórico Nacional. Enfrente tenés bares notables clásicos como El Hipopótamo y La Poesía.",
-        "en": "🏛️ One of Buenos Aires' oldest and most romantic hilltop parks, featuring shady paths, classic statues, and the National Historical Museum. Iconic traditional bars sit right across the street.",
-        "pt": "🏛️ Um dos parques mais antigos e boêmios de Buenos Aires, com colinas arborizadas e o Museu Histórico Nacional. Bem em frente ficam bares tradicionais históricos."
-      }
-    },
-    {
       "id": "park_barrancas_belgrano",
       "category": "parks",
       "name": "Barrancas de Belgrano",
@@ -2099,5 +2079,5 @@ const APP_DATA = {
       "is_active": 1
     }
   ],
-  "version": "20261124_1796463795312"
+  "version": "20261124_1796468138967"
 };
