@@ -1322,7 +1322,7 @@ const APP_DATA = {
         "icon": "🎭",
         "name": "Disfrutemos BA",
         "desc": "La cartelera cultural oficial más completa del Gobierno de la Ciudad: festivales, cine al aire libre, muestras de arte y recitales gratuitos.",
-        "url": "https://disfrutemosba.buenosaires.gob.ar/",
+        "url": "https://turismo.buenosaires.gob.ar/es/article/que-hacer-esta-semana",
         "btnText": "Abrir Agenda Disfrutemos BA"
       },
       {
@@ -1913,5 +1913,5 @@ const APP_DATA = {
       "is_active": 1
     }
   ],
-  "version": "20261124_1796302732262"
+  "version": "20261124_1796463718693"
 };
