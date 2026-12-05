@@ -3771,10 +3771,10 @@ async function generateMochuAiResponse(query) {
     q.includes("meu hotel")
   ) {
     // Caso A: El usuario da una dirección para guardar su hotel ("mi hotel está en Esmeralda 500")
-    const hotelAddrMatch = query.match(/(?:hotels+(?:est[aá]s+en|ess+en|quedas+en|en)|guard[aá]s+)(.+?)(?:s+comos+mis+hotel)?$/i);
+    const hotelAddrMatch = query.match(/(?:hotel\s+(?:est[aá]\s+en|es\s+en|queda\s+en|en)|guard[aá]\s+)(.+?)(?:\s+como\s+mi\s+hotel)?$/i);
     const wantsSaveGps = q.includes("ubicacion") || q.includes("ubicación") || q.includes("estoy en") || q.includes("aqui") || q.includes("aquí") || q.includes("aca") || q.includes("acá");
 
-    if (wantsSaveGps && !/d{2,}/.test(q)) {
+    if (wantsSaveGps && !/\d{2,}/.test(q)) {
       saveCurrentGpsAsHotel();
       return {
         speechText: "Guardando tu ubicación actual por GPS como tu hotel. Cuando quieras volver, solo decime: llevame al hotel.",
@@ -3838,9 +3838,9 @@ async function generateMochuAiResponse(query) {
   }
 
   // ==================== NUEVO 2: CONVERSOR DE PRECIOS / DIVISAS POR VOZ ====================
-  const moneyMatch = q.match(/(d[d.,]*)s*(k|mil)?s*(pesos|ars|dolares|dólares|usd|u$s|reales|brl|euros|eur)/i);
+  const moneyMatch = q.match(/(\d[\d.,]*)\s*(k|mil)?\s*(pesos|ars|dolares|dólares|usd|u\$s|reales|brl|euros|eur)/i);
   if (moneyMatch && (q.includes("cuanto") || q.includes("cuánto") || q.includes("dolar") || q.includes("dólar") || q.includes("real") || q.includes("euro") || q.includes("pesos") || q.includes("cambio") || q.includes("son") || q.includes("es "))) {
-    let rawNum = moneyMatch[1].replace(/./g, "").replace(",", ".");
+    let rawNum = moneyMatch[1].replace(/\./g, "").replace(",", ".");
     let amount = parseFloat(rawNum);
     if (!isNaN(amount) && amount > 0) {
       if (moneyMatch[2]) amount *= 1000;
@@ -3917,7 +3917,7 @@ async function generateMochuAiResponse(query) {
   const dictHit = porteDict.find(entry => entry.keys.some(k => q.includes(k)));
   if (dictHit && (q.includes("que es") || q.includes("qué es") || q.includes("que son") || q.includes("qué son") || q.includes("significa") || q.includes("como pido") || q.includes("cómo pido") || q.includes("what is") || q.includes("o que é") || q.length < 28)) {
     return {
-      speechText: dictHit.title.replace(/[^wsáéíóúñÁÉÍÓÚÑ.,()-]/g, "") + ". " + dictHit.desc.replace(/<[^>]+>/g, " "),
+      speechText: dictHit.title.replace(/[^\w\sáéíóúñÁÉÍÓÚÑ.,()-]/g, "") + ". " + dictHit.desc.replace(/<[^>]+>/g, " "),
       html: `
         <div class="ai-command-badge">📖 DICCIONARIO PORTEÑO</div><br>
         <strong>${dictHit.title}</strong><br><br>
@@ -4150,15 +4150,15 @@ async function generateMochuAiResponse(query) {
   
   // ==================== NUEVO 4: BUSCADOR DE CALLES, ALTURAS Y ESQUINAS EN BUENOS AIRES ====================
   const looksLikeAddress =
-    /d{2,5}/.test(q) ||
-    /(calle|av.?|avenida|esquina|altura|direccion|dirección|pasaje|diagonal|boulevard)/i.test(q) ||
-    /(donde queda|dónde queda|ubicame|ubícame|buscar|buscame|buscá|llevame a|llévame a|como llego a|cómo llego a|ir a)/i.test(q);
+    /\b\d{2,5}\b/.test(q) ||
+    /\b(calle|av\.?|avenida|esquina|altura|direccion|dirección|pasaje|diagonal|boulevard)\b/i.test(q) ||
+    /\b(donde queda|dónde queda|ubicame|ubícame|buscar|buscame|buscá|llevame a|llévame a|como llego a|cómo llego a|ir a)\b/i.test(q);
 
   if (looksLikeAddress) {
-    const wantsRoute = /(llevame|llévame|como llego|cómo llego|ruta|camino|ir a|navegar)/i.test(q);
+    const wantsRoute = /\b(llevame|llévame|como llego|cómo llego|ruta|camino|ir a|navegar)\b/i.test(q);
     // Limpiar palabras de comando para dejar solo la calle y altura
     let cleanAddr = query
-      .replace(/^(por favors+)?(llevame a|llévame a|como llego a|cómo llego a|donde queda|dónde queda|buscame|buscá|buscar|ubicame en|ubícame en|ir a|quiero ir a|altura de|dirección|direccion)s+/i, "")
+      .replace(/^(por favor\s+)?(llevame a|llévame a|como llego a|cómo llego a|donde queda|dónde queda|buscame|buscá|buscar|ubicame en|ubícame en|ir a|quiero ir a|altura de|dirección|direccion)\s+/i, "")
       .replace(/[¿?¡!]/g, "")
       .trim();
 
