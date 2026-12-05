@@ -118,8 +118,8 @@
       border-color: rgba(125, 211, 252, 0.6);
     }
   </style>
-  <script src="data.js?v=20261126_03"></script>
-  <link rel="stylesheet" href="style.css?v=20261126_03">
+  <script src="data.js?v=20261204_02"></script>
+  <link rel="stylesheet" href="style.css?v=20261204_02">
 
   <style>
     html, body {
@@ -1498,6 +1498,7 @@
       { id: "shopping", name: "Shoppings & Paseos", icon: "🛍️", color: "#06b6d4" },
       { id: "culture", name: "Museos & Cultura", icon: "🏛️", color: "#3b82f6" },
       { id: "dessert", name: "Heladerías & Postres", icon: "🍦", color: "#ec4899" },
+      { id: "hospital", name: "Guardias & Hospitales 24hs", icon: "🏥", color: "#dc2626" },
       { id: "other", name: "Otros Lugares", icon: "⭐", color: "#10b981" }
     ];
 
@@ -1517,6 +1518,9 @@
       } catch (e) {
         console.warn("Error mostrando panel:", e);
       }
+
+      // 0. Inicializar el mapa 3D INMEDIATAMENTE para que aparezca al instante
+      try { initDashboardMap(); } catch(e) { console.warn("Error mapa inicial:", e); }
 
       // 1. Cargar categorías, lugares y mozos primero para que la interfaz se muestre de inmediato
       try { await loadAdminCategories(); } catch(e) { console.warn("Error categorías:", e); }
@@ -2399,6 +2403,12 @@ ${qrImageUrl}
         setTimeout(() => {
           if (dashboardMap) dashboardMap.resize();
         }, 350);
+        if (typeof ResizeObserver !== "undefined") {
+          const ro = new ResizeObserver(() => {
+            if (dashboardMap) { try { dashboardMap.resize(); } catch (e) {} }
+          });
+          ro.observe(mapEl);
+        }
       } catch (err) {
         console.warn("Aviso inicializando mapa 3D admin:", err);
       }
