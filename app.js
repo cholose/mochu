@@ -2043,7 +2043,8 @@ function renderMarkers() {
     cafes:    { icon: "☕", color: "#d97706" },
     bars:     { icon: "🍸", color: "#ec4899" },
     dessert:  { icon: "🍦", color: "#06b6d4" },
-    hospital: { icon: "🏥", color: "#dc2626" }
+    hospital: { icon: "🏥", color: "#dc2626" },
+    parks:    { icon: "🌳", color: "#16a34a" }
   };
 
   filteredPlaces.forEach(place => {
@@ -2199,6 +2200,7 @@ async function loadCategories() {
           { id: "shopping", name: "Shoppings & Paseos", icon: "🛍️", color: "#06b6d4" },
           { id: "culture", name: "Museos & Cultura", icon: "🏛️", color: "#3b82f6" },
           { id: "dessert", name: "Heladerías & Postres", icon: "🍦", color: "#ec4899" },
+          { id: "parks", name: "Parques & Paisajes", icon: "🌳", color: "#16a34a" },
           { id: "hospital", name: "Guardias & Hospitales 24hs", icon: "🏥", color: "#dc2626" },
           { id: "other", name: "Otros Lugares", icon: "⭐", color: "#10b981" }
         ];
@@ -3940,6 +3942,23 @@ async function generateMochuAiResponse(query) {
         <strong>${dictHit.title}</strong><br><br>
         ${dictHit.desc}<br><br>
         <button type="button" onclick="jarvisFilterCategory('food')" style="background:#f97316; color:#fff; border:none; padding:8px 12px; border-radius:10px; font-weight:800; cursor:pointer; font-size:0.8rem;">🥩 Ver Parrillas en el Mapa</button>
+      `
+    };
+  }
+
+  
+  // ACCION PARQUES Y PAISAJES ("parque", "paisaje", "aire libre", "naturaleza", "mate", "picnic", "ecoparque", "rosedal")
+  if (q.includes("parque") || q.includes("paisaje") || q.includes("aire libre") || q.includes("naturaleza") || q.includes("picnic") || q.includes("mate") || q.includes("verde") || q.includes("ecoparque") || q.includes("rosedal")) {
+    const parks = places.filter(p => p.category === "parks").slice(0, 4);
+    setTimeout(() => {
+      jarvisFilterCategory("parks");
+    }, 1600);
+    return {
+      speechText: "Activé los mejores parques y paisajes de Buenos Aires en el mapa 3D: Parque Las Heras, Ecoparque, El Rosedal, Parque Centenario y la Reserva Ecológica. ¡Todos gratis y hermosos para pasar la tarde!",
+      html: `
+        <div class="ai-command-badge">⚡ ACCIÓN: PARQUES & PAISAJES EN EL MAPA</div><br>
+        🌳 <strong>Lugares hermosos para pasear y ver paisajes:</strong><br><br>
+        ${makePlaceCards(parks)}
       `
     };
   }

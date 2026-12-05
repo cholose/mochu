@@ -78,7 +78,7 @@ const APP_DATA = {
     },
     {
       "id": "place_mx585nfe",
-      "category": "other",
+      "category": "parks",
       "name": "Jardín Botánico",
       "neighborhood": "Barrio Norte",
       "address": "Av. Sta. Fe 4200",
@@ -718,7 +718,7 @@ const APP_DATA = {
     },
     {
       "id": "cult_jardin_japones",
-      "category": "culture",
+      "category": "parks",
       "name": "Jardín Japonés",
       "neighborhood": "Palermo",
       "address": "Av. Casares 2966, Palermo",
@@ -818,7 +818,7 @@ const APP_DATA = {
     },
     {
       "id": "cult_rosedal",
-      "category": "culture",
+      "category": "parks",
       "name": "Paseo El Rosedal",
       "neighborhood": "Palermo (Bosques)",
       "address": "Av. Infanta Isabel, Parque 3 de Febrero",
@@ -1018,7 +1018,7 @@ const APP_DATA = {
     },
     {
       "id": "cult_parque_memoria",
-      "category": "culture",
+      "category": "parks",
       "name": "Parque de la Memoria",
       "neighborhood": "Costanera Norte",
       "address": "Av. Costanera Rafael Obligado 6745",
@@ -1254,6 +1254,186 @@ const APP_DATA = {
         "es": "🏥 Hospital público con guardia 24hs de trauma y emergencias, el más cercano si estás en Puerto Madero, San Telmo o Caminito. Para urgencias en vía pública llamá gratis al 107 (SAME).",
         "en": "🏥 Public hospital with 24/7 trauma & emergency care — closest public ER to Puerto Madero, San Telmo, and La Boca. For street emergencies call 107 (SAME).",
         "pt": "🏥 Hospital público com pronto-socorro 24h, o mais próximo de Puerto Madero, San Telmo e La Boca. Para emergências na rua ligue grátis 107 (SAME)."
+      }
+    },
+    {
+      "id": "park_las_heras",
+      "category": "parks",
+      "name": "Parque Las Heras",
+      "neighborhood": "Palermo",
+      "address": "Av. Gral. Las Heras y Av. Coronel Díaz",
+      "lat": -34.5837,
+      "lng": -58.409,
+      "price": "Gratis",
+      "tag": "Parque Urbano • Ideal Mate",
+      "image": "https://images.unsplash.com/photo-1585938389612-a552a28d6914?w=600&auto=format&fit=crop&q=80",
+      "menu_url": "",
+      "is_indoor": 0,
+      "active": 1,
+      "tips": {
+        "es": "🌳 Uno de los parques más lindos y seguros de Palermo. Ideal para sentarse en el pasto bajo las tipas, tomar mate al atardecer, hacer picnic y mirar la vida porteña. Hay cafés y heladerías a 1 cuadra.",
+        "en": "🌳 One of Palermo's prettiest and safest parks. Perfect for relaxing on the grass under shady trees, enjoying a sunset picnic, and people-watching. Great cafés and gelato shops one block away.",
+        "pt": "🌳 Um dos parques mais bonitos e seguros de Palermo. Perfeito para relaxar na grama, fazer piquenique no pôr do sol e curtir o clima portenho. Cafés e sorveterias a uma quadra."
+      }
+    },
+    {
+      "id": "park_ecoparque",
+      "category": "parks",
+      "name": "Ecoparque Buenos Aires",
+      "neighborhood": "Palermo / Plaza Italia",
+      "address": "Av. Sarmiento 2601, Palermo",
+      "lat": -34.5789,
+      "lng": -58.4201,
+      "price": "Gratis",
+      "tag": "Naturaleza & Arquitectura",
+      "image": "https://images.unsplash.com/photo-1441974231531-c6227db76b61?w=600&auto=format&fit=crop&q=80",
+      "menu_url": "",
+      "is_indoor": 0,
+      "active": 1,
+      "tips": {
+        "es": "🦚 Entrada gratuita (martes a domingos). Ex zoológico histórico transformado en paseo ecológico con pabellones antiguos de cuento, lagos y animales sueltos como pavos reales y maras. Imperdible con chicos o en pareja.",
+        "en": "🦚 Free admission (Tue–Sun). Historic Victorian zoo transformed into an eco-park with storybook pavilions, ponds, and free-roaming peacocks and maras. Wonderful stroll for couples and families.",
+        "pt": "🦚 Entrada gratuita (terça a domingo). Antigo zoológico histórico transformado em parque ecológico com pavilhões clássicos, lagos e pavões soltos. Passeio imperdível."
+      }
+    },
+    {
+      "id": "park_centenario",
+      "category": "parks",
+      "name": "Parque Centenario",
+      "neighborhood": "Caballito",
+      "address": "Av. Díaz Vélez y Av. Patricias Argentinas",
+      "lat": -34.6065,
+      "lng": -58.4355,
+      "price": "Gratis",
+      "tag": "Lago Central & Feria",
+      "image": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=600&auto=format&fit=crop&q=80",
+      "menu_url": "",
+      "is_indoor": 0,
+      "active": 1,
+      "tips": {
+        "es": "🦆 El centro geográfico verde de Buenos Aires. Tiene un lago central precioso con patos y puente, anfiteatro, Museo de Ciencias Naturales al lado y una gran feria de libros y artesanías los fines de semana.",
+        "en": "🦆 The geographic green heart of Buenos Aires. Features a charming central duck pond, amphitheater, the Natural Sciences Museum next door, and a lively weekend craft & book market.",
+        "pt": "🦆 O coração verde de Buenos Aires. Tem um lindo lago central com patos, anfiteatro, o Museu de Ciências Naturais ao lado e uma feira animada de livros e artesanato nos fins de semana."
+      }
+    },
+    {
+      "id": "park_reserva_ecologica",
+      "category": "parks",
+      "name": "Reserva Ecológica Costanera Sur",
+      "neighborhood": "Puerto Madero",
+      "address": "Av. Tristán Achával Rodríguez 1550",
+      "lat": -34.6075,
+      "lng": -58.3526,
+      "price": "Gratis",
+      "tag": "Mirador al Río • 350 Hectáreas",
+      "image": "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=600&auto=format&fit=crop&q=80",
+      "menu_url": "",
+      "is_indoor": 0,
+      "active": 1,
+      "tips": {
+        "es": "🌅 Naturaleza virgen a pasos de Puerto Madero. Caminá por sus senderos hasta las playas del Río de la Plata y sacá la foto más increíble de los rascacielos de fondo. Al salir probá un choripán o bondiola en los carritos.",
+        "en": "🌅 Wild nature right behind Puerto Madero. Walk the scenic trails to the Río de la Plata viewpoints for stunning skyline photos. Grab a classic choripán or bondiola sandwich at the entrance stands.",
+        "pt": "🌅 Natureza preservada ao lado de Puerto Madero. Caminhe pelas trilhas até o Rio da Prata com vista incrível dos arranha-céus. Na saída, prove um choripán ou bondiola nos carrinhos."
+      }
+    },
+    {
+      "id": "park_plaza_francia",
+      "category": "parks",
+      "name": "Plaza Francia & Barrancas de Recoleta",
+      "neighborhood": "Recoleta",
+      "address": "Av. Pueyrredón y Av. del Libertador",
+      "lat": -34.5844,
+      "lng": -58.3932,
+      "price": "Gratis",
+      "tag": "Atardecer & Feria Artesanal",
+      "image": "https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=600&auto=format&fit=crop&q=80",
+      "menu_url": "",
+      "is_indoor": 0,
+      "active": 1,
+      "tips": {
+        "es": "🎨 Colinas verdes con vista panorámica frente al Centro Cultural Recoleta. Sábados y domingos se llena de músicos callejeros y la feria de artesanos más famosa de la ciudad. Ideal para cerrar la tarde.",
+        "en": "🎨 Rolling green hills facing Centro Cultural Recoleta. On weekends it comes alive with street musicians and the city's most famous artisan craft fair. Magical at golden hour.",
+        "pt": "🎨 Colinas verdes em frente ao Centro Cultural Recoleta. Nos fins de semana ganha vida com músicos de rua e a feira de artesanato mais famosa da cidade. Perfeito no fim da tarde."
+      }
+    },
+    {
+      "id": "park_floralis",
+      "category": "parks",
+      "name": "Floralis Genérica & Plaza Naciones Unidas",
+      "neighborhood": "Recoleta",
+      "address": "Av. Pres. Figueroa Alcorta 2301",
+      "lat": -34.5817,
+      "lng": -58.3939,
+      "price": "Gratis",
+      "tag": "Postal Icónica • Foto Obligada",
+      "image": "https://images.unsplash.com/photo-1519331379826-f10be5486c6f?w=600&auto=format&fit=crop&q=80",
+      "menu_url": "",
+      "is_indoor": 0,
+      "active": 1,
+      "tips": {
+        "es": "🌸 Escultura gigante de acero de 20 metros sobre un espejo de agua, rodeada de un parque tranquilo y súper fotogénico al lado de la Facultad de Derecho. Espectacular al atardecer con las luces encendidas.",
+        "en": "🌸 Iconic 20-meter stainless steel flower hovering over a reflecting pool in a peaceful park next to the Law School. Stunning at sunset when its lights reflect on the water.",
+        "pt": "🌸 Icônica flor gigante de aço de 20 metros sobre um espelho d'água, cercada por um parque tranquilo e super fotogênico. Deslumbrante ao entardecer iluminada."
+      }
+    },
+    {
+      "id": "park_lezama",
+      "category": "parks",
+      "name": "Parque Lezama",
+      "neighborhood": "San Telmo",
+      "address": "Av. Brasil y Defensa, San Telmo",
+      "lat": -34.6269,
+      "lng": -58.3694,
+      "price": "Gratis",
+      "tag": "Barrancas Históricas • San Telmo",
+      "image": "https://images.unsplash.com/photo-1494783367193-149034c05e8f?w=600&auto=format&fit=crop&q=80",
+      "menu_url": "",
+      "is_indoor": 0,
+      "active": 1,
+      "tips": {
+        "es": "🏛️ Uno de los parques más antiguos y bohemios de Buenos Aires, con barrancas arboladas, anfiteatro y el Museo Histórico Nacional. Enfrente tenés bares notables clásicos como El Hipopótamo y La Poesía.",
+        "en": "🏛️ One of Buenos Aires' oldest and most romantic hilltop parks, featuring shady paths, classic statues, and the National Historical Museum. Iconic traditional bars sit right across the street.",
+        "pt": "🏛️ Um dos parques mais antigos e boêmios de Buenos Aires, com colinas arborizadas e o Museu Histórico Nacional. Bem em frente ficam bares tradicionais históricos."
+      }
+    },
+    {
+      "id": "park_barrancas_belgrano",
+      "category": "parks",
+      "name": "Barrancas de Belgrano",
+      "neighborhood": "Belgrano",
+      "address": "Juramento y Av. Virrey Vértiz",
+      "lat": -34.5594,
+      "lng": -58.4494,
+      "price": "Gratis",
+      "tag": "Glorieta de Tango • Carlos Thays",
+      "image": "https://images.unsplash.com/photo-1448375240586-882707db888b?w=600&auto=format&fit=crop&q=80",
+      "menu_url": "",
+      "is_indoor": 0,
+      "active": 1,
+      "tips": {
+        "es": "🎶 Diseñado por Carlos Thays a 2 cuadras del Barrio Chino. Al caer la tarde los fines de semana, en su glorieta histórica la gente baila tango al aire libre gratis. Un clima porteño único.",
+        "en": "🎶 Designed by famed landscaper Carlos Thays, two blocks from Chinatown. On weekend evenings locals gather at the historic gazebo for free open-air tango dancing.",
+        "pt": "🎶 Projetado por Carlos Thays, a 2 quadras do Bairro Chinês. Nos fins de tarde de fim de semana, portenhos dançam tango gratuitamente ao ar livre no coreto histórico."
+      }
+    },
+    {
+      "id": "park_lagos_palermo",
+      "category": "parks",
+      "name": "Lagos de Palermo (Parque 3 de Febrero)",
+      "neighborhood": "Palermo",
+      "address": "Av. Infanta Isabel y Av. Iraola",
+      "lat": -34.5732,
+      "lng": -58.4152,
+      "price": "Gratis",
+      "tag": "Botes a Pedal & Atardecer",
+      "image": "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=600&auto=format&fit=crop&q=80",
+      "menu_url": "",
+      "is_indoor": 0,
+      "active": 1,
+      "tips": {
+        "es": "🚣 El gran pulmón verde de Buenos Aires. Podés alquilar botes a pedal o bicicletas, caminar por la arboleda frente a los lagos y disfrutar uno de los atardeceres más lindos de la ciudad.",
+        "en": "🚣 Buenos Aires' grand green lung. Rent paddle boats or bikes, stroll along the tree-lined lakes, and catch one of the city's most scenic sunsets.",
+        "pt": "🚣 O grande pulmão verde de Buenos Aires. Dá para alugar pedalinhos ou bicicletas, caminhar à beira dos lagos e ver um dos pores do sol mais bonitos da cidade."
       }
     }
   ],
@@ -1670,6 +1850,12 @@ const APP_DATA = {
       "name": "Heladerías & Postres",
       "icon": "🍦",
       "color": "#ec4899"
+    },
+    {
+      "id": "parks",
+      "name": "Parques & Paisajes",
+      "icon": "🌳",
+      "color": "#16a34a"
     },
     {
       "id": "other",
