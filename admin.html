@@ -118,8 +118,8 @@
       border-color: rgba(125, 211, 252, 0.6);
     }
   </style>
-  <script src="data.js?v=20261205_02"></script>
-  <link rel="stylesheet" href="style.css?v=20261204_02">
+  <script src="data.js?v=20261205_03"></script>
+  <link rel="stylesheet" href="style.css?v=20261205_03">
 
   <style>
     html, body {
@@ -502,8 +502,20 @@
 </head>
 <body>
 
-  <!-- Dashboard Principal (Acceso Directo Sin PIN) -->
-  <div class="admin-container" id="admin-panel">
+  <!-- PANTALLA DE ACCESO PROTEGIDO POR PIN (ADMIN) -->
+  <div id="admin-pin-overlay" class="login-overlay" style="display:flex;">
+    <div class="login-box" style="box-shadow:0 20px 50px rgba(0,0,0,0.65);">
+      <div style="font-size:2.4rem; margin-bottom:8px;">🔐</div>
+      <h2 style="font-size:1.15rem; color:#fff; margin:0 0 6px 0;">Panel de Administración</h2>
+      <p style="font-size:0.78rem; color:#94a3b8; margin:0 0 14px 0;">Ingresá tu PIN de acceso para administrar Mochu</p>
+      <input type="password" id="admin-pin-input" class="input-field" inputmode="numeric" maxlength="8" placeholder="••••" style="text-align:center; font-size:1.4rem; letter-spacing:8px; margin-bottom:10px;" onkeydown="if(event.key==='Enter') verifyAdminPin()">
+      <div id="admin-pin-error" style="display:none; color:#f87171; font-size:0.78rem; font-weight:700; margin-bottom:10px;">❌ PIN incorrecto. Intentá de nuevo.</div>
+      <button type="button" class="btn-action" style="width:100%; padding:11px; font-size:0.92rem;" onclick="verifyAdminPin()">🔓 Ingresar al Panel</button>
+    </div>
+  </div>
+
+<!-- Dashboard Principal (Acceso Directo Sin PIN) -->
+  <div class="admin-container" id="admin-panel" style="display:none;">
     <header class="admin-header">
       <div>
         <h1 style="font-size:1.3rem;">⚙️ Administración BsAs Guide</h1>
@@ -514,6 +526,7 @@
           <span id="header-sync-icon">⚡</span> <span id="header-sync-text">Sincronización en vivo</span>
         </div>
         <button class="btn-action btn-secondary" onclick="location.reload()">🔄 Actualizar</button>
+        <button class="btn-action" style="background:#334155;" onclick="logoutAdminPin()" title="Bloquear panel">🔒</button>
       </div>
     </header>
 
@@ -1503,8 +1516,40 @@
       { id: "other", name: "Otros Lugares", icon: "⭐", color: "#10b981" }
     ];
 
+    
+    const ADMIN_DEFAULT_PIN = "2026";
+    function getSavedAdminPin() {
+      return localStorage.getItem("mochu_admin_pin") || ADMIN_DEFAULT_PIN;
+    }
+    function verifyAdminPin() {
+      const inp = document.getElementById("admin-pin-input");
+      const err = document.getElementById("admin-pin-error");
+      const val = (inp ? inp.value : "").trim();
+      if (val === getSavedAdminPin()) {
+        sessionStorage.setItem("mochu_admin_unlocked", "1");
+        const ov = document.getElementById("admin-pin-overlay");
+        if (ov) ov.style.display = "none";
+        if (err) err.style.display = "none";
+        showDashboard();
+      } else {
+        if (err) err.style.display = "block";
+        if (inp) { inp.value = ""; inp.focus(); }
+      }
+    }
+    function logoutAdminPin() {
+      sessionStorage.removeItem("mochu_admin_unlocked");
+      location.reload();
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
-      showDashboard();
+      if (sessionStorage.getItem("mochu_admin_unlocked") === "1") {
+        const ov = document.getElementById("admin-pin-overlay");
+        if (ov) ov.style.display = "none";
+        showDashboard();
+      } else {
+        const inp = document.getElementById("admin-pin-input");
+        if (inp) setTimeout(() => inp.focus(), 150);
+      }
     });
 
     async function showDashboard() {
@@ -3736,6 +3781,51 @@ ${qrImageUrl}
       if (fileInput) fileInput.value = "";
     }
 
+    
+    async function uploadCompressedImageToGitHub(dataUrl) {
+      try {
+        const token = typeof getGitHubToken === "function" ? getGitHubToken() : "";
+        if (!token || !dataUrl || !dataUrl.startsWith("data:image/")) return;
+        const base64Body = dataUrl.split(",")[1];
+        if (!base64Body) return;
+
+        const statusEl = document.getElementById("image-preview-status");
+        if (statusEl) {
+          statusEl.textContent = "☁️ Subiendo foto liviana a carpeta img/...";
+          statusEl.style.color = "#38bdf8";
+        }
+
+        const fileName = "img/place_" + Date.now().toString(36) + ".jpg";
+        const url = "https://api.github.com/repos/cholose/mochu/contents/" + fileName;
+        const res = await fetch(url, {
+          method: "PUT",
+          headers: {
+            "Authorization": "token " + token,
+            "Accept": "application/vnd.github.v3+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: "Subir foto optimizada: " + fileName,
+            content: base64Body,
+            branch: "main"
+          })
+        });
+
+        if (res.ok) {
+          const inp = document.getElementById("form-image");
+          if (inp) inp.value = fileName;
+          if (statusEl) {
+            statusEl.textContent = "✅ Foto guardada en " + fileName + " (data.js liviano)";
+            statusEl.style.color = "#34d399";
+          }
+        } else if (statusEl) {
+          statusEl.textContent = "✅ Foto cargada (modo local)";
+        }
+      } catch (err) {
+        console.warn("Aviso subiendo foto a img/:", err);
+      }
+    }
+
     function handleImageFileUpload(e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
@@ -3761,10 +3851,11 @@ ${qrImageUrl}
           canvas.height = h;
           const ctx = canvas.getContext("2d");
           ctx.drawImage(tempImg, 0, 0, w, h);
-          const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.70);
-
+          const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          // Mostrar vista previa inmediata y subir a carpeta img/ en GitHub para mantener data.js ultra liviano
           document.getElementById("form-image").value = compressedDataUrl;
           updateImagePreview();
+          uploadCompressedImageToGitHub(compressedDataUrl);
         };
         tempImg.src = evt.target.result;
       };

@@ -4788,16 +4788,21 @@ function openHospitalsOnMap() {
 // ==================== GEOCODIFICADOR DE CALLES Y ALTURAS + MI HOTEL (MOCHU AI) ====================
 let mochuAddressMarker = null;
 
+const mochuGeoCache = {};
+
 async function geocodeBuenosAiresAddress(rawQuery) {
   const clean = (rawQuery || "").trim();
   if (!clean) return null;
+
+  const cacheKey = clean.toLowerCase();
+  if (mochuGeoCache[cacheKey]) return mochuGeoCache[cacheKey];
 
   async function queryNominatim(qStr, bounded) {
     const base = "https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1";
     const box = "&viewbox=-58.535,-34.525,-58.330,-34.705" + (bounded ? "&bounded=1" : "");
     const url = `${base}${box}&q=${encodeURIComponent(qStr)}`;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
+    const timer = setTimeout(() => controller.abort(), 4500);
     try {
       const res = await fetch(url, {
         signal: controller.signal,
@@ -4813,26 +4818,67 @@ async function geocodeBuenosAiresAddress(rawQuery) {
     }
   }
 
+  // Respaldo gratuito automático: Photon (Komoot) acotado a Buenos Aires
+  async function queryPhoton(qStr) {
+    const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(qStr + ", Buenos Aires")}&lat=-34.6037&lon=-58.3816&bbox=-58.535,-34.705,-58.330,-34.525&limit=1`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(timer);
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (!data || !data.features || data.features.length === 0) return null;
+      const feat = data.features[0];
+      const coords = feat.geometry && feat.geometry.coordinates;
+      const props = feat.properties || {};
+      if (!coords || coords.length < 2) return null;
+      const road = props.street || props.name || clean;
+      const num = props.housenumber ? " " + props.housenumber : "";
+      const barrio = props.district || props.suburb || props.city || "Buenos Aires";
+      return {
+        lat: parseFloat(coords[1]),
+        lng: parseFloat(coords[0]),
+        shortAddress: (road + num).trim() || clean,
+        area: barrio,
+        fullDisplay: [road + num, barrio, "Buenos Aires"].filter(Boolean).join(", ")
+      };
+    } catch (e) {
+      clearTimeout(timer);
+      return null;
+    }
+  }
+
   try {
     let hit = await queryNominatim(clean + ", Ciudad Autónoma de Buenos Aires, Argentina", true);
     if (!hit) {
       hit = await queryNominatim(clean + ", Buenos Aires, Argentina", false);
     }
-    if (!hit || !hit.lat || !hit.lon) return null;
 
-    const a = hit.address || {};
-    const road = a.road || a.pedestrian || a.neighbourhood || clean;
-    const num = a.house_number ? " " + a.house_number : "";
-    const barrio = a.suburb || a.neighbourhood || a.city_district || "Buenos Aires";
-    const shortAddress = (road + num).trim();
+    if (hit && hit.lat && hit.lon) {
+      const a = hit.address || {};
+      const road = a.road || a.pedestrian || a.neighbourhood || clean;
+      const num = a.house_number ? " " + a.house_number : "";
+      const barrio = a.suburb || a.neighbourhood || a.city_district || "Buenos Aires";
+      const shortAddress = (road + num).trim();
+      const result = {
+        lat: parseFloat(hit.lat),
+        lng: parseFloat(hit.lon),
+        shortAddress: shortAddress || clean,
+        area: barrio,
+        fullDisplay: hit.display_name || shortAddress
+      };
+      mochuGeoCache[cacheKey] = result;
+      return result;
+    }
 
-    return {
-      lat: parseFloat(hit.lat),
-      lng: parseFloat(hit.lon),
-      shortAddress: shortAddress || clean,
-      area: barrio,
-      fullDisplay: hit.display_name || shortAddress
-    };
+    // Si Nominatim falló o no encontró, usar respaldo automático Photon
+    const photonResult = await queryPhoton(clean);
+    if (photonResult) {
+      mochuGeoCache[cacheKey] = photonResult;
+      return photonResult;
+    }
+    return null;
   } catch (e) {
     console.warn("Error geocodificando dirección:", e);
     return null;
