@@ -786,14 +786,14 @@ const APP_DATA = {
       "lng": -58.4284,
       "price": "$$$",
       "tag": "Cortes Premium & Cazuelitas",
-      "image": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=600&auto=format&fit=crop&q=80",
+      "image": "img/place_mxb8mhug.jpg",
       "menu_url": "",
       "is_indoor": 1,
       "active": 1,
       "tips": {
         "es": "Famosa por sus carnes maduradas y la infinidad de cazuelitas gourmet de guarnición que acompañan cada plato. Tip de mozo: pedí el Ojo de Bife con loly pop de postre gratis.",
-        "en": "Famous for dry-aged steaks and dozens of miniature side dishes that accompany every cut. Waiter tip: order the Ribeye (Ojo de Bife) and enjoy complimentary dessert.",
-        "pt": "Famosa pelos bifes maturados e pelas dezenas de molhos e guarnições gourmet que acompanham cada prato. Dica: peça o Ojo de Bife."
+        "en": "Famosa por sus carnes maduradas y la infinidad de cazuelitas gourmet de guarnición que acompañan cada plato. Tip de mozo: pedí el Ojo de Bife con loly pop de postre gratis.",
+        "pt": "Famosa por sus carnes maduradas y la infinidad de cazuelitas gourmet de guarnición que acompañan cada plato. Tip de mozo: pedí el Ojo de Bife con loly pop de postre gratis."
       }
     },
     {
@@ -2079,5 +2079,5 @@ const APP_DATA = {
       "is_active": 1
     }
   ],
-  "version": "20261124_1796524724923"
+  "version": "20261124_1796525061992"
 };
