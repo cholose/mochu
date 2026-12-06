@@ -906,7 +906,7 @@ const APP_DATA = {
       "lng": -58.3653,
       "price": "$$$",
       "tag": "Parrilla de Lujo / Vista al Río",
-      "image": "img/place_mxb92v97.jpg",
+      "image": "img/place_mxb94t2d.jpg",
       "menu_url": "",
       "is_indoor": 1,
       "active": 1,
@@ -2079,5 +2079,5 @@ const APP_DATA = {
       "is_active": 1
     }
   ],
-  "version": "20261124_1796525821587"
+  "version": "20261124_1796525908646"
 };
