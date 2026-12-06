@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
 
   <!-- App Styles -->
-  <link rel="stylesheet" href="style.css?v=20261205_03">
+  <link rel="stylesheet" href="style.css?v=20261205_04">
   <style>
     .activation-overlay {
       position: fixed;
@@ -180,6 +180,16 @@
     <!-- Lista de Navegación y Herramientas -->
     <div class="sidebar-menu-body">
       <div class="sidebar-section-label">SERVICIOS & HERRAMIENTAS</div>
+
+      <button type="button" class="sidebar-item" onclick="openTravelAlbumModal();" style="border-color: rgba(168, 85, 247, 0.45); background: linear-gradient(135deg, rgba(168, 85, 247, 0.14), rgba(56, 189, 248, 0.1));">
+        <span class="sidebar-item-icon">🎬</span>
+        <div class="sidebar-item-content">
+          <div class="sidebar-item-title" style="color:#e9d5ff;">Mi Álbum de Viaje</div>
+          <div class="sidebar-item-sub">Armá tu video recuerdo con música • Gratis</div>
+        </div>
+        <span class="sidebar-item-chevron" style="color:#c084fc;">›</span>
+      </button>
+
 
       <button type="button" class="sidebar-item" onclick="openHospitalsOnMap();" style="border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.08);">
         <span class="sidebar-item-icon">🏥</span>
@@ -1000,8 +1010,9 @@
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="data.js?v=20261205_03"></script>
-  <script src="app.js?v=20261205_03"></script>
+  <script src="data.js?v=20261205_04"></script>
+  <script src="app.js?v=20261205_04"></script>
+  <script src="album.js?v=20261205_04"></script>
 
   <!-- MODAL / ASISTENTE MOCHU AI (JARVIS TURÍSTICO EN VIVO) -->
   <div class="modal-overlay" id="mochu-ai-modal" style="display:none;">
@@ -1135,6 +1146,82 @@
       <button type="button" onclick="closeIosInstallModal()" style="width:100%; padding:12px; border:none; border-radius:12px; background:linear-gradient(135deg, #0284c7, #2563eb); color:#fff; font-size:0.9rem; font-weight:800; cursor:pointer;">
         ¡Entendido!
       </button>
+    </div>
+  </div>
+
+
+  <!-- MODAL: MI ÁLBUM DE VIAJE (TIPO GOOGLE FOTOS CON MÚSICA Y VIDEO DESCARGABLE) -->
+  <div class="modal-overlay" id="travel-album-modal" style="display:none; z-index:9200; align-items:flex-end; justify-content:center;" onclick="if(event.target===this) closeTravelAlbumModal()">
+    <div class="bottom-sheet album-sheet">
+      <div class="sheet-handle"></div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div>
+          <h2 style="font-size:1.15rem; color:#fff; margin:0; display:flex; align-items:center; gap:8px;">
+            <span>🎬 Mi Álbum de Buenos Aires</span>
+            <span id="album-count-badge" style="font-size:0.7rem; background:rgba(168,85,247,0.25); color:#d8b4fe; border:1px solid rgba(168,85,247,0.45); padding:2px 8px; border-radius:999px;">0 fotos</span>
+          </h2>
+          <div style="font-size:0.75rem; color:#94a3b8; margin-top:2px;">Privado en tu celular • Creá y descargá tu video recuerdo gratis</div>
+        </div>
+        <button type="button" onclick="closeTravelAlbumModal()" style="background:rgba(255,255,255,0.1); border:none; color:#cbd5e1; width:34px; height:34px; border-radius:50%; font-size:1.05rem; cursor:pointer;">✕</button>
+      </div>
+
+      <!-- Zona para sumar fotos -->
+      <div style="background:rgba(15,23,42,0.75); border:1px solid rgba(148,163,184,0.22); border-radius:14px; padding:12px; margin-bottom:12px;">
+        <label style="font-size:0.76rem; color:#cbd5e1; font-weight:700; display:block; margin-bottom:5px;">📍 Nombre del lugar (opcional):</label>
+        <input type="text" id="album-photo-caption" class="input-field" placeholder="ej. Parrilla Don Julio, El Rosedal, Obelisco..." style="width:100%; margin-bottom:10px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <label for="album-input-camera" class="album-upload-btn primary">
+            📸 Sacar Foto
+          </label>
+          <input type="file" id="album-input-camera" accept="image/*" capture="environment" style="display:none;" onchange="handleAlbumPhotoFiles(event)">
+
+          <label for="album-input-gallery" class="album-upload-btn secondary">
+            🖼️ Elegir de Galería
+          </label>
+          <input type="file" id="album-input-gallery" accept="image/*" multiple style="display:none;" onchange="handleAlbumPhotoFiles(event)">
+        </div>
+        <div id="album-status-msg" style="font-size:0.74rem; color:#38bdf8; margin-top:8px; text-align:center;"></div>
+      </div>
+
+      <!-- Controles de Película + Música (visible cuando hay fotos) -->
+      <div id="album-movie-controls" style="display:none; background:linear-gradient(135deg, rgba(30,27,75,0.9), rgba(15,23,42,0.95)); border:1px solid rgba(168,85,247,0.4); border-radius:16px; padding:12px; margin-bottom:12px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+          <div>
+            <label style="font-size:0.72rem; color:#cbd5e1; font-weight:700; display:block; margin-bottom:4px;">✨ Título del video:</label>
+            <input type="text" id="album-movie-title" class="input-field" value="Mi Viaje a Buenos Aires" style="width:100%; padding:8px 10px !important; font-size:0.82rem !important;">
+          </div>
+          <div>
+            <label style="font-size:0.72rem; color:#cbd5e1; font-weight:700; display:block; margin-bottom:4px;">🎵 Música de fondo:</label>
+            <select id="album-music-select" class="input-field" style="width:100%; padding:8px 10px !important; font-size:0.82rem !important;">
+              <option value="tango">🎻 Tango Porteño Suave</option>
+              <option value="chill">🌅 Atardecer Chill</option>
+              <option value="happy">🎉 Alegría de Viaje</option>
+              <option value="none">🔇 Sin música</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" onclick="startAlbumMovie(false)" class="album-action-btn play">
+            ▶️ Ver Película
+          </button>
+          <button type="button" onclick="startAlbumMovie(true)" class="album-action-btn download">
+            ⬇️ Descargar Video
+          </button>
+        </div>
+      </div>
+
+      <!-- Escenario del Reproductor de Video 9:16 -->
+      <div id="album-movie-stage" class="album-movie-stage" style="display:none;">
+        <div id="album-movie-progress" style="font-size:0.78rem; font-weight:800; color:#7dd3fc; margin-bottom:8px;">🎬 Preparando recuerdo...</div>
+        <canvas id="album-movie-canvas" class="album-movie-canvas"></canvas>
+        <button type="button" onclick="stopAlbumMovie()" style="margin-top:10px; background:rgba(239,68,68,0.22); border:1px solid rgba(239,68,68,0.5); color:#fca5a5; padding:7px 16px; border-radius:999px; font-weight:800; font-size:0.78rem; cursor:pointer;">
+          ⏹️ Detener vista previa
+        </button>
+      </div>
+
+      <!-- Grilla de Fotos Guardadas -->
+      <div id="album-photos-grid" class="album-photos-grid"></div>
     </div>
   </div>
 
