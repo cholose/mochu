@@ -526,14 +526,14 @@ const APP_DATA = {
       "lng": -58.5028,
       "price": "$",
       "tag": "Gauchos & Asado (Domingos)",
-      "image": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=600&auto=format&fit=crop&q=80",
+      "image": "img/place_mxb8dtff.jpg",
       "menu_url": "",
       "is_indoor": 0,
       "active": 1,
       "tips": {
         "es": "Domingos de tradición criolla. Jineteadas, asado al asador, empanadas y peñas folclóricas. Experiencia 100% auténtica.",
-        "en": "Sundays of Argentine gaucho tradition. Open-fire barbecue, folklore dances and crafts. 100% authentic cultural immersion.",
-        "pt": "Domingos de tradição gaúcha argentina. Churrasco no fogo de chão, danças folclóricas e comida típica autêntica."
+        "en": "Domingos de tradición criolla. Jineteadas, asado al asador, empanadas y peñas folclóricas. Experiencia 100% auténtica.",
+        "pt": "Domingos de tradición criolla. Jineteadas, asado al asador, empanadas y peñas folclóricas. Experiencia 100% auténtica."
       }
     },
     {
@@ -2079,5 +2079,5 @@ const APP_DATA = {
       "is_active": 1
     }
   ],
-  "version": "20261124_1796524348573"
+  "version": "20261124_1796524724923"
 };
