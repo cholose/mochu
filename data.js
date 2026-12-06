@@ -11,7 +11,7 @@ const APP_DATA = {
     "paypalClientId": "BAA7I1S-ssMXKWMMtn-XUs1t8wUpglRrJQK3s6mgj4qGMHTxAkdFQ4ScVONPUbOY2p6M13h6V4ibjVySCg",
     "paypalLink": "https://www.paypal.com/paypalme/cholose99",
     "passPriceArs": 1000,
-    "passPriceUsd": 10,
+    "passPriceUsd": 7,
     "passDays": 21,
     "supportWhatsApp": "5491123140019"
   },

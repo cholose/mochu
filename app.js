@@ -594,7 +594,7 @@ function detectWalletButton() {
 
   const passPriceUsd = (typeof APP_DATA !== "undefined" && APP_DATA.config && APP_DATA.config.passPriceUsd)
     ? parseFloat(APP_DATA.config.passPriceUsd).toFixed(2)
-    : "10.00";
+    : "7.00";
   if (isIOS) {
     btn.innerHTML = `<span style="font-size:1.3rem; vertical-align:middle;"></span> Pagar con <strong>Apple Pay</strong> (US$ ${passPriceUsd})`;
     btn.style.background = "#000000";
@@ -740,7 +740,7 @@ function initPayPalButtons() {
         createOrder: function(data, actions) {
           const priceUsd = (typeof APP_DATA !== "undefined" && APP_DATA.config && APP_DATA.config.passPriceUsd)
             ? parseFloat(APP_DATA.config.passPriceUsd).toFixed(2)
-            : "10.00";
+            : "7.00";
           return actions.order.create({
             purchase_units: [{
               amount: {
