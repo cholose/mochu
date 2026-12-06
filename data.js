@@ -281,19 +281,19 @@ const APP_DATA = {
       "category": "food",
       "name": "Parrilla Don Julio",
       "neighborhood": "Palermo",
-      "address": "",
-      "lat": -34.5878,
-      "lng": -58.4239,
+      "address": "Arribeños 2393",
+      "lat": -34.555341,
+      "lng": -58.452314,
       "price": "$$",
       "tag": "Top Mundial",
-      "image": "https://images.unsplash.com/photo-1544025162-d76694265947?w=600&auto=format&fit=crop&q=80",
+      "image": "img/place_mxb7sa9d.jpg",
       "menu_url": "",
       "is_indoor": 1,
       "active": 1,
       "tips": {
         "es": "Considerada una de las mejores del mundo. Ojo: reservar con semanas de anticipación o ir a las 11:30 hs a hacer fila para el almuerzo.",
-        "en": "Ranked among the world's best steakhouses. Tip: book weeks in advance or show up at 11:30 AM to wait for lunch walk-ins.",
-        "pt": "Uma das melhores churrascarias do mundo. Dica: reserve com semanas de antecedência ou chegue às 11h30 para tentar vaga no almoço."
+        "en": "Considerada una de las mejores del mundo. Ojo: reservar con semanas de anticipación o ir a las 11:30 hs a hacer fila para el almuerzo.",
+        "pt": "Considerada una de las mejores del mundo. Ojo: reservar con semanas de anticipación o ir a las 11:30 hs a hacer fila para el almuerzo."
       }
     },
     {
@@ -2079,5 +2079,5 @@ const APP_DATA = {
       "is_active": 1
     }
   ],
-  "version": "20261124_1796521657181"
+  "version": "20261124_1796523687701"
 };
