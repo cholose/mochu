@@ -906,14 +906,14 @@ const APP_DATA = {
       "lng": -58.3653,
       "price": "$$$",
       "tag": "Parrilla de Lujo / Vista al Río",
-      "image": "https://images.unsplash.com/photo-1544025162-d76694265947?w=600&auto=format&fit=crop&q=80",
+      "image": "img/place_mxb92v97.jpg",
       "menu_url": "",
       "is_indoor": 1,
       "active": 1,
       "tips": {
         "es": "La parrilla más prestigiosa de Puerto Madero, con carnes de campo propio seleccionadas. Su mesa de panes caseros, quesos y copas de bienvenida es de nivel mundial.",
-        "en": "Puerto Madero's most exclusive riverside steakhouse, serving prime Argentine Angus & Hereford beef with an extraordinary bread buffet and award-winning wine cellar.",
-        "pt": "A churrascaria mais sofisticada de Puerto Madero, carnes nobres de fazenda própria com mesa de pães e queijos artesanais de cortesia."
+        "en": "La parrilla más prestigiosa de Puerto Madero, con carnes de campo propio seleccionadas. Su mesa de panes caseros, quesos y copas de bienvenida es de nivel mundial.",
+        "pt": "La parrilla más prestigiosa de Puerto Madero, con carnes de campo propio seleccionadas. Su mesa de panes caseros, quesos y copas de bienvenida es de nivel mundial."
       }
     },
     {
@@ -2079,5 +2079,5 @@ const APP_DATA = {
       "is_active": 1
     }
   ],
-  "version": "20261124_1796525388154"
+  "version": "20261124_1796525821587"
 };
