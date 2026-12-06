@@ -301,19 +301,19 @@ const APP_DATA = {
       "category": "food",
       "name": "Parrilla Peña",
       "neighborhood": "Tribunales / Centro",
-      "address": "",
-      "lat": -34.6033,
-      "lng": -58.3905,
+      "address": "Rodríguez Peña 682",
+      "lat": -34.601173,
+      "lng": -58.391501,
       "price": "$",
       "tag": "Bodegón Auténtico",
-      "image": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=600&auto=format&fit=crop&q=80",
+      "image": "img/place_mxb87dkr.jpg",
       "menu_url": "",
       "is_indoor": 1,
       "active": 1,
       "tips": {
         "es": "Carne tierna y ambiente 100% porteño sin precios inflados para turistas. Te reciben con una empanada frita de cortesía.",
-        "en": "Tender meat, true local atmosphere without tourist-trap prices. They welcome you with a complimentary fried empanada.",
-        "pt": "Carne macia e ambiente autêntico portenho com preços justos. Recebem você com uma empanada frita de cortesia."
+        "en": "Carne tierna y ambiente 100% porteño sin precios inflados para turistas. Te reciben con una empanada frita de cortesía.",
+        "pt": "Carne tierna y ambiente 100% porteño sin precios inflados para turistas. Te reciben con una empanada frita de cortesía."
       }
     },
     {
@@ -2079,5 +2079,5 @@ const APP_DATA = {
       "is_active": 1
     }
   ],
-  "version": "20261124_1796523687701"
+  "version": "20261124_1796524348573"
 };
