@@ -986,14 +986,14 @@ const APP_DATA = {
       "lng": -58.4503,
       "price": "$$",
       "tag": "Pamplonas & Parrilla Auténtica",
-      "image": "https://images.unsplash.com/photo-1544025162-d76694265947?w=600&auto=format&fit=crop&q=80",
+      "image": "img/place_mxb9cub6.jpg",
       "menu_url": "",
       "is_indoor": 1,
       "active": 1,
       "tips": {
         "es": "El templo de las 'pamplonas' (rollos de lomo, cerdo o pollo rellenos de queso y pimientos a la parrilla). Ambiente futbolero clásico y de los mejores vacíos de la ciudad.",
-        "en": "Famous for authentic 'pamplonas' (tender rolled meat filled with cheese, peppers and bacon grilled to perfection). A beloved local gem in Belgrano.",
-        "pt": "Famosa pelas 'pamplonas' artesanais recheadas com queijo e bacon na brasa. Uma das churrasqueiras mais tradicionais e autênticas de Belgrano."
+        "en": "El templo de las 'pamplonas' (rollos de lomo, cerdo o pollo rellenos de queso y pimientos a la parrilla). Ambiente futbolero clásico y de los mejores vacíos de la ciudad.",
+        "pt": "El templo de las 'pamplonas' (rollos de lomo, cerdo o pollo rellenos de queso y pimientos a la parrilla). Ambiente futbolero clásico y de los mejores vacíos de la ciudad."
       }
     },
     {
@@ -2079,5 +2079,5 @@ const APP_DATA = {
       "is_active": 1
     }
   ],
-  "version": "20261124_1796525908646"
+  "version": "20261124_1796526278526"
 };
