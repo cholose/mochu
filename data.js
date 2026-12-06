@@ -246,7 +246,7 @@ const APP_DATA = {
       "lng": -58.400397,
       "price": "$$",
       "tag": "Recomendado por juan",
-      "image": "https://images.unsplash.com/photo-1544025162-d76694265947?w=600",
+      "image": "img/place_mxb6lk29.jpg",
       "menu_url": "",
       "is_indoor": 1,
       "active": 1,
@@ -2079,5 +2079,5 @@ const APP_DATA = {
       "is_active": 1
     }
   ],
-  "version": "20261124_1796521523415"
+  "version": "20261124_1796521657181"
 };
