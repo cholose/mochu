@@ -1038,7 +1038,7 @@ const APP_DATA = {
     },
     {
       "id": "food_carritos_costanera",
-      "category": "food",
+      "category": "other",
       "name": "Carritos de Costanera Norte",
       "neighborhood": "Costanera Norte",
       "address": "Av. Costanera Rafael Obligado (frente a Aeroparque)",
@@ -1046,14 +1046,14 @@ const APP_DATA = {
       "lng": -58.4069,
       "price": "$",
       "tag": "Bondiola & Choripán al Paso",
-      "image": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=600&auto=format&fit=crop&q=80",
+      "image": "img/place_mxb8ti28.jpg",
       "menu_url": "",
       "is_indoor": 0,
       "active": 1,
       "tips": {
         "es": "La auténtica experiencia callejera porteña: pedir un sándwich caliente de bondiola completa o choripán con chimichurri y salsa criolla viendo aterrizar los aviones sobre el río.",
-        "en": "True Buenos Aires street food culture: grab a grilled pork shoulder sandwich (bondiola) or choripan loaded with chimichurri while watching airplanes take off over the river.",
-        "pt": "A autêntica comida de rua portenha: sanduíche de bondiola grelhada ou choripán com chimichurri artesanal vendo os aviões pousarem no Aeroparque."
+        "en": "La auténtica experiencia callejera porteña: pedir un sándwich caliente de bondiola completa o choripán con chimichurri y salsa criolla viendo aterrizar los aviones sobre el río.",
+        "pt": "La auténtica experiencia callejera porteña: pedir un sándwich caliente de bondiola completa o choripán con chimichurri y salsa criolla viendo aterrizar los aviones sobre el río."
       }
     },
     {
@@ -2079,5 +2079,5 @@ const APP_DATA = {
       "is_active": 1
     }
   ],
-  "version": "20261124_1796525061992"
+  "version": "20261124_1796525388154"
 };
