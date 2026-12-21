@@ -420,7 +420,7 @@
             ¿Le pagaste en efectivo a tu mozo en la mesa? Ingresar PIN
           </summary>
           <div style="padding-top:8px;">
-            <input type="password" id="input-pin-code" class="input-pass" placeholder="PIN de 4 dígitos de tu mozo" maxlength="6" style="text-align:center; font-size:1.1rem; letter-spacing:4px; font-weight:bold; margin-bottom:6px;">
+            <input type="tel" inputmode="numeric" autocomplete="one-time-code" id="input-pin-code" class="input-pass" placeholder="PIN de 4 dígitos de tu mozo" maxlength="6" style="text-align:center; font-size:1.1rem; letter-spacing:4px; font-weight:bold; margin-bottom:6px; -webkit-text-security:disc;">
             <button type="button" id="btn-submit-tourist-pin" onclick="submitTouristPin()" class="btn-transport" style="background:#f59e0b; color:#0f172a; font-weight:800; width:100%; padding:9px; border:none; cursor:pointer; font-size:0.85rem;">
               🔓 Validar PIN del Mozo
             </button>
@@ -489,7 +489,7 @@
         <div style="border-top:1px solid rgba(255,255,255,0.08); padding-top:10px; text-align:left;">
           <div style="font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">¿Tu mozo está con vos en la mesa?</div>
           <div style="display:flex; gap:6px;">
-            <input type="password" id="input-pin-code-pending" class="input-pass" placeholder="PIN mozo" maxlength="6" style="margin-bottom:0; text-align:center; font-size:1rem; letter-spacing:3px; max-width:140px;">
+            <input type="tel" inputmode="numeric" autocomplete="one-time-code" id="input-pin-code-pending" class="input-pass" placeholder="PIN mozo" maxlength="6" style="margin-bottom:0; text-align:center; font-size:1rem; letter-spacing:3px; max-width:140px; -webkit-text-security:disc;">
             <button type="button" onclick="submitTouristPin('pending')" style="background:#f59e0b; color:#0f172a; font-weight:800; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; font-size:0.8rem; flex:1;">
               🔓 Validar PIN
             </button>
@@ -1061,7 +1061,7 @@
 
       <!-- Barra de Input con Micrófono y Envío -->
       <div class="ai-input-bar">
-        <input type="text" id="ai-user-input" class="ai-input" placeholder="Buscá una calle (ej. Santa Fe 3200), lugar o precio..." onkeydown="if(event.key==='Enter') sendMochuAiMessage()">
+        <input type="search" id="ai-user-input" name="mochu_ai_search" autocomplete="off" autocorrect="on" spellcheck="true" data-lpignore="true" data-1p-ignore="true" class="ai-input" placeholder="Buscá una calle (ej. Santa Fe 3200), lugar o precio..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); sendMochuAiMessage(); }">
         <button type="button" id="btn-ai-voice" class="btn-ai-mic" onclick="toggleMochuVoiceRecognition()" title="Hablar por micrófono con Mochu">🎙️</button>
         <button type="button" class="btn-ai-send" onclick="sendMochuAiMessage()" title="Enviar mensaje">➔</button>
       </div>
