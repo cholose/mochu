@@ -17,6 +17,26 @@ const APP_DATA = {
   },
   "places": [
     {
+      "id": "place_mxz0qv2y",
+      "category": "food",
+      "name": "1901 Bodegón",
+      "neighborhood": "Núñez",
+      "address": "Av. Guillermo Udaondo  1429",
+      "lat": -34.544923,
+      "lng": -58.450781,
+      "price": "$$",
+      "tag": "Recomendado",
+      "image": "img/place_mxz0phi1.jpg",
+      "menu_url": "https://riverbodegon-del.github.io/carta/",
+      "is_indoor": 1,
+      "active": 1,
+      "tips": {
+        "es": "Excelente lugar recomendado por la casa.",
+        "en": "Excelente lugar recomendado por la casa.",
+        "pt": "Excelente lugar recomendado por la casa."
+      }
+    },
+    {
       "id": "place_mx7ihxki",
       "category": "tango",
       "name": "Cátulo Tango",
@@ -2031,6 +2051,54 @@ const APP_DATA = {
   ],
   "tourists": [
     {
+      "id": "PASS-PIN-MXYPW7VJ",
+      "device_token": "dev_myfiym9efd",
+      "tourist_name": "cholo",
+      "tourist_contact": "Mesa / Local",
+      "receipt_id": "Validado con PIN (Thomas)",
+      "waiter_id": "thomas",
+      "payment_method": "Validado por Mozo (Thomas)",
+      "amount_paid_ars": 1000,
+      "amount_paid_usd": 7,
+      "status": "active",
+      "created_at": 1797944770783,
+      "activated_at": 1797944770783,
+      "expires_at": 1799759170783,
+      "is_active": 1
+    },
+    {
+      "id": "PASS-PIN-MXWAMFTU",
+      "device_token": "dev_41c9lhxit1",
+      "tourist_name": "Turista VIP",
+      "tourist_contact": "Mesa / Local",
+      "receipt_id": "Validado con PIN (Cholo)",
+      "waiter_id": "cholo",
+      "payment_method": "Validado por Mozo (Cholo)",
+      "amount_paid_ars": 1000,
+      "amount_paid_usd": 7,
+      "status": "active",
+      "created_at": 1797798187938,
+      "activated_at": 1797798187938,
+      "expires_at": 1799612587938,
+      "is_active": 1
+    },
+    {
+      "id": "PASS-PIN-MXC21PQU",
+      "device_token": "dev_uoye5dicwd",
+      "tourist_name": "Eric",
+      "tourist_contact": "Mesa / Local",
+      "receipt_id": "Validado con PIN (Cholo)",
+      "waiter_id": "cholo",
+      "payment_method": "Validado por Mozo (Cholo)",
+      "amount_paid_ars": 1000,
+      "amount_paid_usd": 7,
+      "status": "active",
+      "created_at": 1796574460566,
+      "activated_at": 1796574460566,
+      "expires_at": 1798388860566,
+      "is_active": 1
+    },
+    {
       "id": "PASS-PIN-MX26FFKM",
       "device_token": "dev_heqrwppzql",
       "tourist_name": "Turista VIP",
@@ -2079,5 +2147,5 @@ const APP_DATA = {
       "is_active": 1
     }
   ],
-  "version": "20261124_1796526317543"
+  "version": "20261124_1797963000855"
 };
