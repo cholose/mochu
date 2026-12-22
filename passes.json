@@ -1,5 +1,21 @@
 [
   {
+    "id": "PASS-PIN-MXYPW7VJ",
+    "device_token": "dev_myfiym9efd",
+    "tourist_name": "cholo",
+    "tourist_contact": "Mesa / Local",
+    "receipt_id": "Validado con PIN (Thomas)",
+    "waiter_id": "thomas",
+    "payment_method": "Validado por Mozo (Thomas)",
+    "amount_paid_ars": 1000,
+    "amount_paid_usd": 7,
+    "status": "active",
+    "created_at": 1797944770783,
+    "activated_at": 1797944770783,
+    "expires_at": 1799759170783,
+    "is_active": 1
+  },
+  {
     "id": "PASS-PIN-MXWAMFTU",
     "device_token": "dev_41c9lhxit1",
     "tourist_name": "Turista VIP",
