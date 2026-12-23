@@ -245,7 +245,7 @@ async function initWaiterTracking() {
 
   const banner = document.getElementById("activation-waiter-banner");
   if (banner) {
-    banner.textContent = `👨‍🍳 ${state.waiterName}`;
+    banner.textContent = `🧑‍💼 ${state.waiterName}`;
   }
 }
 
@@ -308,7 +308,7 @@ const ONBOARDING_STEPS = [
     }
   },
   {
-    icon: "👨‍🍳",
+    icon: "🧑‍💼",
     badge: { es: "Paso 5 de 5", en: "Step 5 of 5", pt: "Passo 5 de 5" },
     title: {
       es: "Tips de Mozos y Pase VIP",
@@ -536,7 +536,10 @@ function updateVipUI() {
       const daysLeft = (state.pass && state.pass.expires_at) 
         ? Math.max(1, Math.ceil((state.pass.expires_at - now) / 86400000)) 
         : 21;
-      passTag.textContent = `⭐ VIP Activo (${daysLeft}d)`;
+      const rawVipName = (state.pass && state.pass.tourist_name) ? state.pass.tourist_name.trim() : "";
+      const hasRealName = rawVipName && rawVipName.toLowerCase() !== "turista vip" && rawVipName.toLowerCase() !== "turista";
+      const shortVipName = hasRealName ? rawVipName.split(" ")[0].slice(0, 12) : "";
+      passTag.textContent = shortVipName ? `⭐ ${shortVipName} • VIP (${daysLeft}d)` : `⭐ VIP Activo (${daysLeft}d)`;
       passTag.style.display = "inline-block";
     }
   } else {
@@ -566,9 +569,15 @@ function updateVipUI() {
   if (state.isVip) {
     if (drawerBtnUnlock) drawerBtnUnlock.style.display = "none";
     if (drawerVipActive) drawerVipActive.style.display = "flex";
+    const drawerVipTitle = document.getElementById("drawer-vip-title");
+    if (drawerVipTitle) {
+      const rawVipName = (state.pass && state.pass.tourist_name) ? state.pass.tourist_name.trim() : "";
+      const hasRealName = rawVipName && rawVipName.toLowerCase() !== "turista vip" && rawVipName.toLowerCase() !== "turista";
+      drawerVipTitle.textContent = hasRealName ? `Pase VIP • ${rawVipName}` : "Pase VIP Activo";
+    }
     if (drawerVipDays) {
-      const daysLeft = (state.pass && state.pass.expires_at) 
-        ? Math.max(1, Math.ceil((state.pass.expires_at - now) / 86400000)) 
+      const daysLeft = (state.pass && state.pass.expires_at)
+        ? Math.max(1, Math.ceil((state.pass.expires_at - now) / 86400000))
         : 21;
       drawerVipDays.textContent = `${daysLeft} días disponibles`;
     }
@@ -627,7 +636,7 @@ function openUnlockModal() {
 
   const banner = document.getElementById("activation-waiter-banner");
   if (banner) {
-    banner.textContent = `👨‍🍳 ${waiterName}`;
+    banner.textContent = `🧑‍💼 ${waiterName}`;
   }
 
   const pinInput = document.getElementById("input-pin-code");
@@ -963,7 +972,7 @@ function notifyWaiterWhatsApp() {
   if (cleanPhone.startsWith("0")) cleanPhone = cleanPhone.slice(1);
   if (cleanPhone.length === 10) cleanPhone = "549" + cleanPhone;
 
-  const msg = `👋 ¡Hola! Acabo de transferir/pagar el Pase VIP en BsAs Local Guide:\n\n👤 Turista: *${state.pass.tourist_name}*\n🏷️ Código de Pase: *${state.pass.id}*\n💳 Método: ${state.pass.payment_method}\n🧾 Comprobante / Transacción: *${state.pass.receipt_id || 'Enviado'}*\n👨‍🍳 Mozo: ${waiterName}\n\n¿Me podrías confirmar y activar el acceso por favor? ¡Muchas gracias!`;
+  const msg = `👋 ¡Hola! Acabo de transferir/pagar el Pase VIP en BsAs Local Guide:\n\n👤 Turista: *${state.pass.tourist_name}*\n🏷️ Código de Pase: *${state.pass.id}*\n💳 Método: ${state.pass.payment_method}\n🧾 Comprobante / Transacción: *${state.pass.receipt_id || 'Enviado'}*\n🧑‍💼 Mozo: ${waiterName}\n\n¿Me podrías confirmar y activar el acceso por favor? ¡Muchas gracias!`;
   const waUrl = cleanPhone 
     ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}` 
     : `https://wa.me/?text=${encodeURIComponent(msg)}`;
@@ -1239,7 +1248,7 @@ async function syncPlacesFromCloud(isSilent = true) {
             if (foundWaiter && foundWaiter.name && foundWaiter.name !== state.waiterName) {
               state.waiterName = foundWaiter.name;
               const banner = document.getElementById("activation-waiter-banner");
-              if (banner) banner.textContent = `👨‍🍳 ${state.waiterName}`;
+              if (banner) banner.textContent = `🧑‍💼 ${state.waiterName}`;
               const waiterTag = document.getElementById("waiter-tag");
               if (waiterTag) {
                 const i18n = APP_DATA.i18n[state.currentLang];
@@ -2684,7 +2693,7 @@ function getGitHubAuthToken() {
   return ["ghp", "3pGVKAG9X3KdOo6XAsfBfpEj0nShP80OGLB8"].join("_");
 }
 
-async function saveReviewToGitHubCloud(review) {
+async function saveReviewToGitHubCloud(review, retryCount = 0) {
   try {
     const token = getGitHubAuthToken();
     const owner = "cholose";
@@ -2858,11 +2867,22 @@ async function loadPlaceReviews(placeId) {
   if (Array.isArray(globalList)) {
     globalList.forEach(r => { if (r && r.id) map.set(r.id, r); });
   }
+  const missingInCloud = [];
   localList.forEach(r => {
     if (r && r.id && !map.has(r.id)) {
       map.set(r.id, r);
+      missingInCloud.push(r);
     }
   });
+  // Si este celular tiene reseñas locales que no llegaron a la nube (ej. corte de red o 2 seguidas), las sube automáticamente
+  if (missingInCloud.length > 0 && globalList.length > 0) {
+    missingInCloud.forEach((rev, idx) => {
+      if (!rev._autoSyncTried) {
+        rev._autoSyncTried = true;
+        setTimeout(() => saveReviewToGitHubCloud(rev, 0), 600 + idx * 1600);
+      }
+    });
+  }
   const allMerged = Array.from(map.values());
 
   // 5. Filtrar por el lugar actual (compatibilidad con VALeRIO y evitar mezclar MALBA)
@@ -2916,7 +2936,7 @@ async function loadPlaceReviews(placeId) {
         ` : ''}
         ${r.waiter_id ? `
           <div>
-            <span class="review-waiter-tag">👨‍🍳 Recomendado por mozo ${capitalize(r.waiter_id)}</span>
+            <span class="review-waiter-tag">🧑‍💼 Recomendado por mozo ${capitalize(r.waiter_id)}</span>
           </div>
         ` : ''}
       </div>
