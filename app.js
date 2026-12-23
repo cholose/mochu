@@ -2912,7 +2912,7 @@ async function loadPlaceReviews(placeId) {
         <div class="review-date" style="margin-bottom:6px;">${dateStr}</div>
         <p class="review-comment">${r.comment}</p>
         ${r.photo_data ? `
-          <img src="${r.photo_data}" class="review-photo-thumb" alt="Foto de ${r.user_name}" onclick="window.open(this.src, '_blank')">
+          <img src="${r.photo_data}" class="review-photo-thumb" alt="Foto de ${r.user_name}" style="cursor:zoom-in;" onclick="openPhotoLightbox(this.src, this.alt)">
         ` : ''}
         ${r.waiter_id ? `
           <div>
@@ -4969,3 +4969,38 @@ function saveCurrentGpsAsHotel() {
     { enableHighAccuracy: true, timeout: 8000 }
   );
 }
+
+// ==================== VISOR DE FOTOS A PANTALLA COMPLETA (LIGHTBOX) ====================
+function openPhotoLightbox(src, caption = "") {
+  if (!src) return;
+  const modal = document.getElementById("photo-lightbox-modal");
+  const img = document.getElementById("photo-lightbox-img");
+  const cap = document.getElementById("photo-lightbox-caption");
+  if (!modal || !img) return;
+  img.src = src;
+  img.alt = caption || "";
+  if (cap) cap.textContent = caption || "";
+  modal.style.display = "flex";
+}
+
+function closePhotoLightbox() {
+  const modal = document.getElementById("photo-lightbox-modal");
+  const img = document.getElementById("photo-lightbox-img");
+  if (modal) modal.style.display = "none";
+  if (img) img.src = "";
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closePhotoLightbox();
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  const placeImg = document.getElementById("modal-img");
+  if (placeImg) {
+    placeImg.style.cursor = "zoom-in";
+    placeImg.addEventListener("click", () => {
+      const title = document.getElementById("modal-title")?.textContent || "";
+      openPhotoLightbox(placeImg.src, title);
+    });
+  }
+});

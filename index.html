@@ -1010,9 +1010,9 @@
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="data.js?v=20261206_01"></script>
-  <script src="app.js?v=20261206_01"></script>
-  <script src="album.js?v=20261206_01"></script>
+  <script src="data.js?v=20261223_01"></script>
+  <script src="app.js?v=20261223_01"></script>
+  <script src="album.js?v=20261223_01"></script>
 
   <!-- MODAL / ASISTENTE MOCHU AI (JARVIS TURÍSTICO EN VIVO) -->
   <div class="modal-overlay" id="mochu-ai-modal" style="display:none;">
@@ -1223,6 +1223,13 @@
       <!-- Grilla de Fotos Guardadas -->
       <div id="album-photos-grid" class="album-photos-grid"></div>
     </div>
+  </div>
+
+  <!-- VISOR DE FOTOS EN PANTALLA COMPLETA (LIGHTBOX) -->
+  <div id="photo-lightbox-modal" onclick="if(event.target===this) closePhotoLightbox()" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(5,8,18,0.94); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); flex-direction:column; align-items:center; justify-content:center; padding:18px; animation:fadeInTab 0.18s ease;">
+    <button type="button" onclick="closePhotoLightbox()" aria-label="Cerrar foto" style="position:absolute; top:calc(16px + env(safe-area-inset-top, 0px)); right:16px; width:42px; height:42px; border-radius:50%; background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.28); color:#fff; font-size:1.25rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center;">✕</button>
+    <img id="photo-lightbox-img" src="" alt="" style="max-width:94vw; max-height:80dvh; object-fit:contain; border-radius:14px; box-shadow:0 20px 60px rgba(0,0,0,0.85); border:1px solid rgba(255,255,255,0.16);">
+    <div id="photo-lightbox-caption" style="margin-top:12px; color:#e2e8f0; font-size:0.88rem; font-weight:700; text-align:center; max-width:90vw;"></div>
   </div>
 
 </body>
