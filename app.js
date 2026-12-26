@@ -3799,6 +3799,12 @@ async function generateMochuAiResponse(query) {
 
 
   
+  // 0. Si hay Agente Gemini configurado en Admin, consultar primero a Gemini (con respaldo local automático)
+  if (getMochuAiEndpoint() && !q.includes("mi hotel") && !q.includes("guardar hotel") && !q.includes("guardá hotel")) {
+    const geminiResp = await callMochuGeminiAgent(query, places, makePlaceCards);
+    if (geminiResp) return geminiResp;
+  }
+
   // ==================== NUEVO 1: MI HOTEL (GUARDAR O VOLVER EN 1 TOQUE) ====================
   if (
     q.includes("mi hotel") ||
@@ -5024,3 +5030,137 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
+
+// ==================== CONEXIÓN AL AGENTE MOCHU AI (GEMINI EN CLOUDFLARE WORKER) ====================
+let mochuAiConversationHistory = [];
+
+function getMochuAiEndpoint() {
+  try {
+    if (typeof APP_DATA !== "undefined" && APP_DATA.config && APP_DATA.config.aiEndpointUrl) {
+      return APP_DATA.config.aiEndpointUrl.trim();
+    }
+    const localUrl = localStorage.getItem("bsas_ai_endpoint");
+    return localUrl ? localUrl.trim() : "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function escapeAiHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+async function callMochuGeminiAgent(query, places, makePlaceCardsFn) {
+  const endpoint = getMochuAiEndpoint();
+  if (!endpoint || !endpoint.startsWith("http")) return null;
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 7500);
+
+  try {
+    const placesCompact = (places || [])
+      .filter(p => p && p.active !== 0)
+      .slice(0, 75)
+      .map(p => ({
+        id: p.id,
+        name: p.name,
+        category: p.category,
+        neighborhood: p.neighborhood || "",
+        price: p.price || "$$",
+        tag: p.tag || ""
+      }));
+
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({
+        query,
+        lang: state.currentLang || "es",
+        userCoords: state.userCoords || null,
+        places: placesCompact,
+        history: mochuAiConversationHistory.slice(-6)
+      })
+    });
+
+    clearTimeout(timeoutId);
+    if (!res.ok) return null;
+
+    const data = await res.json();
+    if (!data || !data.reply) return null;
+
+    // Guardar turno en memoria corta de conversación
+    mochuAiConversationHistory.push({ role: "user", text: query });
+    mochuAiConversationHistory.push({ role: "model", text: data.reply });
+    if (mochuAiConversationHistory.length > 10) {
+      mochuAiConversationHistory = mochuAiConversationHistory.slice(-10);
+    }
+
+    // Ejecutar acción real solicitada por Gemini sobre la app 3D
+    const action = data.action || "none";
+    const target = data.target || "";
+    let actionBadge = "✨ MOCHU AI • GEMINI";
+
+    if (action === "filter_category" && target) {
+      actionBadge = "⚡ ACCIÓN IA: FILTRANDO MAPA 3D";
+      setTimeout(() => {
+        if (target === "hospital" && typeof openHospitalsOnMap === "function") {
+          closeMochuAiAssistant(true);
+          openHospitalsOnMap();
+        } else {
+          jarvisFilterCategory(target);
+        }
+      }, 1500);
+    } else if (action === "view_place" && target) {
+      actionBadge = "⚡ ACCIÓN IA: ABRIENDO LUGAR EN MAPA 3D";
+      setTimeout(() => jarvisViewOnMap(target), 1400);
+    } else if (action === "route_place" && target) {
+      actionBadge = "⚡ ACCIÓN IA: TRAZANDO RUTA 3D";
+      setTimeout(() => jarvisNavigateToPlace(target), 1200);
+    } else if (action === "geocode_address" && target) {
+      actionBadge = "📍 ACCIÓN IA: BUSCANDO DIRECCIÓN EN BSAS";
+      const geo = await geocodeBuenosAiresAddress(target);
+      if (geo) pinAddressOnMap3D(geo, false);
+    } else if (action === "rain_mode") {
+      actionBadge = "🌧️ ACCIÓN IA: MODO DÍA DE LLUVIA";
+      setTimeout(() => jarvisActivateRainMode(), 1500);
+    } else if (action === "safety_mode") {
+      actionBadge = "🛡️ ACCIÓN IA: ZONAS SEGURAS";
+      setTimeout(() => jarvisActivateSafetyMode(), 1500);
+    } else if (action === "locate_nearby") {
+      actionBadge = "📍 ACCIÓN IA: UBICANDO POR GPS";
+      setTimeout(() => jarvisLocateNearby(), 1200);
+    } else if (action === "open_album" && typeof openTravelAlbumModal === "function") {
+      actionBadge = "🎬 ACCIÓN IA: ABRIENDO MI ÁLBUM";
+      setTimeout(() => {
+        closeMochuAiAssistant(true);
+        openTravelAlbumModal();
+      }, 1200);
+    }
+
+    // Tarjetas interactivas de los lugares recomendados por Gemini
+    const recIds = Array.isArray(data.placeIds) ? data.placeIds : [];
+    const recPlaces = recIds
+      .map(id => (places || []).find(p => p.id === id))
+      .filter(Boolean)
+      .slice(0, 3);
+
+    const safeReplyHtml = escapeAiHtml(data.reply).replace(/\n/g, "<br>");
+    const cardsHtml = (recPlaces.length > 0 && typeof makePlaceCardsFn === "function")
+      ? "<br><br>" + makePlaceCardsFn(recPlaces)
+      : "";
+
+    return {
+      speechText: data.speechText || data.reply,
+      html: `<div class="ai-command-badge">${actionBadge}</div><br>${safeReplyHtml}${cardsHtml}`
+    };
+  } catch (err) {
+    clearTimeout(timeoutId);
+    console.warn("Agente Gemini no disponible, usando motor local:", err);
+    return null;
+  }
+}

@@ -118,7 +118,7 @@
       border-color: rgba(125, 211, 252, 0.6);
     }
   </style>
-  <script src="data.js?v=20261206_01"></script>
+  <script src="data.js?v=20261225_01"></script>
   <link rel="stylesheet" href="style.css?v=20261205_03">
 
   <style>
@@ -848,6 +848,13 @@
             </label>
             <input type="url" id="cfg-mp-link" class="input-field" style="margin:0;" placeholder="https://mpago.la/...">
           </div>
+        </div>
+        <div style="margin-bottom:12px; padding:10px 12px; background:rgba(168,85,247,0.08); border:1px solid rgba(168,85,247,0.35); border-radius:10px;">
+          <label style="font-size:0.76rem; color:#d8b4fe; display:block; margin-bottom:4px; font-weight:800;">
+            🤖 URL Agente Mochu AI (Gemini en Cloudflare Worker — Opcional)
+          </label>
+          <input type="url" id="cfg-ai-endpoint" class="input-field" style="margin:0;" placeholder="https://mochu-ai.tunombre.workers.dev">
+          <div style="font-size:0.71rem; color:#94a3b8; margin-top:4px;">Pegá acá la URL de tu Worker de Cloudflare con Gemini para activar IA conversacional real en todos los idiomas. Si queda vacío, usa el motor local gratis.</div>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <div style="font-size:0.75rem; color:#94a3b8;">
@@ -1638,6 +1645,7 @@
         if (APP_DATA.config.paypalClientId && document.getElementById("cfg-paypal-client-id")) document.getElementById("cfg-paypal-client-id").value = APP_DATA.config.paypalClientId;
         if (APP_DATA.config.passPriceArs && document.getElementById("cfg-mp-price")) document.getElementById("cfg-mp-price").value = APP_DATA.config.passPriceArs;
         if (APP_DATA.config.passPriceUsd && document.getElementById("cfg-paypal-price")) document.getElementById("cfg-paypal-price").value = APP_DATA.config.passPriceUsd;
+        if (APP_DATA.config.aiEndpointUrl && document.getElementById("cfg-ai-endpoint")) document.getElementById("cfg-ai-endpoint").value = APP_DATA.config.aiEndpointUrl;
       }
       const savedLink = localStorage.getItem("bsas_mp_link");
       if (savedLink && document.getElementById("cfg-mp-link")) document.getElementById("cfg-mp-link").value = savedLink;
@@ -1651,6 +1659,8 @@
       if (savedPaypal && document.getElementById("cfg-paypal-email")) document.getElementById("cfg-paypal-email").value = savedPaypal;
       const savedClientId = localStorage.getItem("bsas_paypal_client_id");
       if (savedClientId && document.getElementById("cfg-paypal-client-id")) document.getElementById("cfg-paypal-client-id").value = savedClientId;
+      const savedAiUrl = localStorage.getItem("bsas_ai_endpoint");
+      if (savedAiUrl && document.getElementById("cfg-ai-endpoint")) document.getElementById("cfg-ai-endpoint").value = savedAiUrl;
     }
 
     async function saveMpConfig() {
@@ -1661,7 +1671,8 @@
       const paypalEmail = document.getElementById("cfg-paypal-email") ? document.getElementById("cfg-paypal-email").value.trim() : "cholose99@gmail.com";
       const paypalClientId = document.getElementById("cfg-paypal-client-id") ? document.getElementById("cfg-paypal-client-id").value.trim() : "BAA7I1S-ssMXKWMMtn-XUs1t8wUpglRrJQK3s6mgj4qGMHTxAkdFQ4ScVONPUbOY2p6M13h6V4ibjVySCg";
       const mpPrice = document.getElementById("cfg-mp-price") ? (parseInt(document.getElementById("cfg-mp-price").value, 10) || 1000) : 1000;
-      const paypalPrice = document.getElementById("cfg-paypal-price") ? (parseFloat(document.getElementById("cfg-paypal-price").value) || 10.0) : 10.0;
+      const paypalPrice = document.getElementById("cfg-paypal-price") ? (parseFloat(document.getElementById("cfg-paypal-price").value) || 7.0) : 7.0;
+      const aiEndpointUrl = document.getElementById("cfg-ai-endpoint") ? document.getElementById("cfg-ai-endpoint").value.trim() : "";
 
       localStorage.setItem("bsas_mp_link", mpLink);
       localStorage.setItem("bsas_mp_alias", mpAlias);
@@ -1671,6 +1682,7 @@
       localStorage.setItem("bsas_paypal_client_id", paypalClientId);
       localStorage.setItem("bsas_mp_price", mpPrice);
       localStorage.setItem("bsas_paypal_price", paypalPrice);
+      localStorage.setItem("bsas_ai_endpoint", aiEndpointUrl);
 
       if (typeof APP_DATA !== "undefined" && APP_DATA.config) {
         APP_DATA.config.mpLink = mpLink;
@@ -1681,6 +1693,7 @@
         APP_DATA.config.paypalClientId = paypalClientId;
         APP_DATA.config.passPriceArs = mpPrice;
         APP_DATA.config.passPriceUsd = paypalPrice;
+        APP_DATA.config.aiEndpointUrl = aiEndpointUrl;
       }
 
       scheduleAutoSync("Cuentas de Cobro MP, Prex, BNA y PayPal");

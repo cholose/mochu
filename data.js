@@ -13,7 +13,8 @@ const APP_DATA = {
     "passPriceArs": 1000,
     "passPriceUsd": 7,
     "passDays": 21,
-    "supportWhatsApp": "5491123140019"
+    "supportWhatsApp": "5491123140019",
+    "aiEndpointUrl": ""
   },
   "places": [
     {
