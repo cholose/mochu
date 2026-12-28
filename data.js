@@ -14,7 +14,7 @@ const APP_DATA = {
     "passPriceUsd": 7,
     "passDays": 21,
     "supportWhatsApp": "5491123140019",
-    "aiEndpointUrl": ""
+    "aiEndpointUrl": "https://mochu-ai.cholose99.workers.dev"
   },
   "places": [
     {
