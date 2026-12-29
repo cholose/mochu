@@ -3697,7 +3697,7 @@ function sendMochuAiMessage() {
     const typingDiv = document.createElement("div");
     typingDiv.id = typingId;
     typingDiv.className = "ai-msg bot";
-    typingDiv.innerHTML = '<div class="ai-avatar">🤖</div><div class="ai-bubble" style="opacity:0.78;">✨ Mochu está pensando...</div>';
+    typingDiv.innerHTML = '<div class="ai-avatar">🙋‍♀️</div><div class="ai-bubble" style="opacity:0.78;">✨ Mochu está pensando...</div>';
     chatBody.appendChild(typingDiv);
     chatBody.scrollTop = chatBody.scrollHeight;
   }
@@ -3727,7 +3727,7 @@ function appendAiChatMessage(sender, htmlContent) {
   const msgDiv = document.createElement("div");
   msgDiv.className = `ai-msg ${sender}`;
   msgDiv.innerHTML = `
-    <div class="ai-avatar">${sender === 'user' ? '👤' : '🤖'}</div>
+    <div class="ai-avatar">${sender === 'user' ? '👤' : '🙋‍♀️'}</div>
     <div class="ai-bubble">${safeBody}</div>
   `;
   chatBody.appendChild(msgDiv);
