@@ -1048,8 +1048,8 @@
         Mostrale este QR al turista o imprimilo para la mesa.
       </p>
 
-      <div style="background:#fff; padding:16px; border-radius:16px; display:inline-block; margin-bottom:12px; box-shadow:0 8px 25px rgba(0,0,0,0.5);">
-        <img id="qr-modal-img" src="" alt="QR" style="width:220px; height:220px; display:block;">
+      <div style="background:#fff; padding:10px; border-radius:18px; display:inline-block; margin-bottom:12px; box-shadow:0 10px 28px rgba(0,0,0,0.5);">
+        <img id="qr-modal-img" src="" alt="QR BsAs Local Guide" style="width:240px; height:auto; display:block; border-radius:12px;">
       </div>
 
       <div id="qr-modal-url" style="font-family:monospace; font-size:0.75rem; color:#38bdf8; word-break:break-all; margin-bottom:14px; background:#0f172a; padding:8px; border-radius:8px;"></div>
@@ -1058,8 +1058,8 @@
         <a id="btn-share-qr-wa" href="#" target="_blank" class="btn-action" style="background:#25D366; color:#ffffff; padding:12px; text-decoration:none; text-align:center; font-weight:700; display:flex; align-items:center; justify-content:center; gap:8px; border-radius:10px; box-shadow:0 4px 15px rgba(37,211,102,0.3);">
           <span style="font-size:1.15rem;">💬</span> Enviar QR y Link por WhatsApp
         </a>
-        <a id="btn-download-qr" href="#" target="_blank" class="btn-action" style="padding:12px; text-decoration:none; text-align:center; font-weight:700;">
-          📥 Descargar Imagen QR
+        <a id="btn-download-qr" href="#" download="QR-BsAs-Local-Guide.png" class="btn-action" style="padding:12px; text-decoration:none; text-align:center; font-weight:700;">
+          📥 Descargar Imagen QR (con Logo)
         </a>
         <button class="btn-action btn-secondary" style="margin-bottom:20px;" onclick="closeQrModal()">Cerrar</button>
       </div>
@@ -1782,7 +1782,9 @@
         fullUrl = `http://${host}${port}/?m=${w.id}`;
       }
 
-      const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=${encodeURIComponent(fullUrl)}`;
+      const appIconPublicUrl = "https://cholose.github.io/mochu/icon-192.png";
+      const qrImageUrl = `https://quickchart.io/qr?text=${encodeURIComponent(fullUrl)}&size=600&margin=2&ecLevel=H&dark=0f172a&light=ffffff&centerImageUrl=${encodeURIComponent(appIconPublicUrl)}&centerImageSizeRatio=0.24`;
+      const rawQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=640x640&ecc=H&margin=1&color=0f172a&bgcolor=ffffff&data=${encodeURIComponent(fullUrl)}`;
       const waMsg = `👋 ¡Hola ${w.name}!
 
 Acá tenés tu link y código QR de atención para turistas en BsAs Local Guide:
@@ -1802,7 +1804,7 @@ ${qrImageUrl}
       const waUrl = cleanPhone
         ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waMsg)}`
         : `https://wa.me/?text=${encodeURIComponent(waMsg)}`;
-      return { w, fullUrl, qrImageUrl, waMsg, waUrl, cleanPhone };
+      return { w, fullUrl, qrImageUrl, rawQrUrl, waMsg, waUrl, cleanPhone };
     }
 
     function renderWaitersUI() {
@@ -1867,23 +1869,133 @@ ${qrImageUrl}
       `).join("");
     }
 
-    function openQrModal(waiterId, waiterName) {
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function loadImageCors(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    async function buildBrandedQrDataUrl(rawQrUrl, fallbackUrl) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 760;
+      canvas.height = 880;
+      const ctx = canvas.getContext("2d");
+
+      // Fondo blanco estilo tarjeta oficial
+      ctx.fillStyle = "#ffffff";
+      drawRoundedRect(ctx, 0, 0, 760, 880, 36);
+      ctx.fill();
+
+      // Borde sutil corporativo
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 4;
+      drawRoundedRect(ctx, 2, 2, 756, 876, 34);
+      ctx.stroke();
+
+      // Cargar QR (nivel H de corrección de error para soportar el logo en el centro)
+      const qrImg = await loadImageCors(rawQrUrl);
+      const qrSize = 640;
+      const qrX = (760 - qrSize) / 2;
+      const qrY = 48;
+      ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+
+      // Cargar icono oficial de la app (azul con pin rojo y puntito celeste)
+      try {
+        const logoImg = await loadImageCors("icon-192.png");
+        const badgeSize = 156;
+        const badgeX = qrX + (qrSize - badgeSize) / 2;
+        const badgeY = qrY + (qrSize - badgeSize) / 2;
+
+        // Halo blanco redondeado para máxima legibilidad al escanear
+        ctx.save();
+        ctx.shadowColor = "rgba(15, 23, 42, 0.18)";
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = "#ffffff";
+        drawRoundedRect(ctx, badgeX, badgeY, badgeSize, badgeSize, 34);
+        ctx.fill();
+        ctx.restore();
+
+        // Dibujar icono redondeado centrado
+        const iconSize = 132;
+        const iconX = qrX + (qrSize - iconSize) / 2;
+        const iconY = qrY + (qrSize - iconSize) / 2;
+        ctx.save();
+        drawRoundedRect(ctx, iconX, iconY, iconSize, iconSize, 26);
+        ctx.clip();
+        ctx.drawImage(logoImg, iconX, iconY, iconSize, iconSize);
+        ctx.restore();
+      } catch (e) {
+        console.warn("No se pudo cargar icon-192.png para el QR:", e);
+      }
+
+      // Pie de marca oficial
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "800 34px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("BsAs Local Guide", 380, 752);
+
+      ctx.fillStyle = "#475569";
+      ctx.font = "600 22px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
+      ctx.fillText("Guía Turística Oficial • Escaneá con tu cámara", 380, 792);
+
+      // Línea acento celeste de la marca
+      ctx.fillStyle = "#38bdf8";
+      drawRoundedRect(ctx, 300, 818, 160, 8, 4);
+      ctx.fill();
+
+      return canvas.toDataURL("image/png");
+    }
+
+    async function openQrModal(waiterId, waiterName) {
       const details = getWaiterShareDetails(waiterId, waiterName);
+      const imgEl = document.getElementById("qr-modal-img");
+      const dlBtn = document.getElementById("btn-download-qr");
+      const safeFile = `QR-BsAsGuide-${(details.w.id || "mozo").replace(/[^a-z0-9_-]/gi, "")}.png`;
 
       document.getElementById("qr-modal-title").textContent = `Código QR: ${details.w.name}`;
-      document.getElementById("qr-modal-img").src = details.qrImageUrl;
       document.getElementById("qr-modal-url").textContent = details.fullUrl;
-      document.getElementById("btn-download-qr").href = details.qrImageUrl;
+
+      // Mostrar inmediatamente el QR con logo mientras se genera la versión HD descargable
+      imgEl.src = details.qrImageUrl;
+      dlBtn.href = details.qrImageUrl;
+      dlBtn.setAttribute("download", safeFile);
 
       const waBtn = document.getElementById("btn-share-qr-wa");
       if (waBtn) {
         waBtn.href = details.waUrl;
-        waBtn.innerHTML = details.cleanPhone 
+        waBtn.innerHTML = details.cleanPhone
           ? `<span>💬</span> Enviar QR a ${details.w.name} (${details.w.phone})`
           : `<span>💬</span> Enviar QR y Link por WhatsApp`;
       }
 
       document.getElementById("qr-modal").classList.add("active");
+
+      try {
+        const brandedDataUrl = await buildBrandedQrDataUrl(details.rawQrUrl, details.qrImageUrl);
+        imgEl.src = brandedDataUrl;
+        dlBtn.href = brandedDataUrl;
+        dlBtn.setAttribute("download", safeFile);
+      } catch (e) {
+        console.warn("Usando QR con logo remoto por fallback:", e);
+      }
     }
 
     function sendWaiterQrWa(waiterId) {
