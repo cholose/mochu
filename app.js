@@ -3736,22 +3736,35 @@ function sendMochuAiMessage() {
   const query = inp.value.trim();
   if (!query) return;
 
-  // Agregar mensaje del usuario
+  // Agregar mensaje del usuario y burbuja temporal "pensando..."
   appendAiChatMessage("user", query);
   inp.value = "";
+  const typingId = "ai-typing-" + Date.now();
+  const chatBody = document.getElementById("ai-chat-body");
+  if (chatBody) {
+    const typingDiv = document.createElement("div");
+    typingDiv.id = typingId;
+    typingDiv.className = "ai-msg bot";
+    typingDiv.innerHTML = '<div class="ai-avatar">🤖</div><div class="ai-bubble" style="opacity:0.78;">✨ Mochu está pensando...</div>';
+    chatBody.appendChild(typingDiv);
+    chatBody.scrollTop = chatBody.scrollHeight;
+  }
 
-  // Generar respuesta inteligente con la base de datos de Mochu
   setTimeout(async () => {
     try {
       const responseData = await Promise.resolve(generateMochuAiResponse(query));
+      const oldTyping = document.getElementById(typingId);
+      if (oldTyping) oldTyping.remove();
       if (responseData && responseData.html) {
         appendAiChatMessage("bot", responseData.html);
         speakMochuResponse(responseData.speechText || responseData.html);
       }
     } catch (err) {
+      const oldTyping = document.getElementById(typingId);
+      if (oldTyping) oldTyping.remove();
       console.warn("Error respuesta Mochu AI:", err);
     }
-  }, 350);
+  }, 220);
 }
 
 function appendAiChatMessage(sender, htmlContent) {
@@ -3799,6 +3812,44 @@ async function generateMochuAiResponse(query) {
 
 
   
+  
+  // ==================== CLIMA Y TEMPERATURA EN VIVO EN BUENOS AIRES (OPEN-METEO GRATIS) ====================
+  if (
+    q.includes("temperatura") ||
+    q.includes("clima") ||
+    q.includes("tiempo hace") ||
+    q.includes("hace calor") ||
+    q.includes("hace frio") ||
+    q.includes("hace frío") ||
+    q.includes("va a llover") ||
+    q.includes("pronostico") ||
+    q.includes("pronóstico") ||
+    q.includes("weather") ||
+    q.includes("temperature") ||
+    q.includes("previsão") ||
+    q.includes("previsao")
+  ) {
+    const w = await fetchBuenosAiresWeatherLive();
+    if (w) {
+      const rainTip = w.rainProb >= 45
+        ? "☔ Hay buenas chances de lluvia hoy, te conviene llevar paraguas o activar el Modo Día de Lluvia."
+        : (w.temp >= 27
+          ? "☀️ Día caluroso: ropa liviana, anteojos de sol y agua fresca."
+          : (w.temp <= 15
+            ? "🧥 Fresco en Buenos Aires: llevate campera o abrigo."
+            : "🌤️ Clima súper agradable para caminar por Palermo, Recoleta o Puerto Madero."));
+      return {
+        speechText: `En Buenos Aires ahora hacen ${w.temp} grados, con sensación térmica de ${w.feelsLike} grados y cielo ${w.desc.toLowerCase()}. La máxima para hoy es ${w.max} y la mínima ${w.min} grados.`,
+        html: `
+          <div class="ai-command-badge">🌤️ CLIMA EN VIVO • BUENOS AIRES</div><br>
+          <div style="font-size:1.25rem; font-weight:800; margin-bottom:4px;">${w.icon} ${w.temp}°C <span style="font-size:0.82rem; font-weight:600; color:#94a3b8;">(ST ${w.feelsLike}°C • ${w.desc})</span></div>
+          📊 <strong>Hoy:</strong> Mín ${w.min}°C / Máx ${w.max}°C • 💧 Humedad ${w.humidity}% • 🌧️ Lluvia ${w.rainProb}%<br><br>
+          ${rainTip}
+        `
+      };
+    }
+  }
+
   // 0. Si hay Agente Gemini configurado en Admin, consultar primero a Gemini (con respaldo local automático)
   if (getMochuAiEndpoint() && !q.includes("mi hotel") && !q.includes("guardar hotel") && !q.includes("guardá hotel")) {
     const geminiResp = await callMochuGeminiAgent(query, places, makePlaceCards);
@@ -5161,6 +5212,54 @@ async function callMochuGeminiAgent(query, places, makePlaceCardsFn) {
   } catch (err) {
     clearTimeout(timeoutId);
     console.warn("Agente Gemini no disponible, usando motor local:", err);
+    return null;
+  }
+}
+
+// ==================== CLIMA EN VIVO BUENOS AIRES (OPEN-METEO, 100% GRATIS SIN API KEY) ====================
+let mochuWeatherCache = { data: null, ts: 0 };
+
+async function fetchBuenosAiresWeatherLive() {
+  const now = Date.now();
+  if (mochuWeatherCache.data && (now - mochuWeatherCache.ts) < 600000) {
+    return mochuWeatherCache.data;
+  }
+  const lat = (state.userCoords && getDistanceFromLatLonInKm(state.userCoords.lat, state.userCoords.lng, -34.6037, -58.3816) < 80)
+    ? state.userCoords.lat : -34.6037;
+  const lng = (state.userCoords && getDistanceFromLatLonInKm(state.userCoords.lat, state.userCoords.lng, -34.6037, -58.3816) < 80)
+    ? state.userCoords.lng : -58.3816;
+
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FArgentina%2FBuenos_Aires`;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const d = await res.json();
+    const cur = d.current || {};
+    const daily = d.daily || {};
+    const code = cur.weather_code || 0;
+
+    let icon = "☀️", desc = "Despejado";
+    if (code >= 1 && code <= 3) { icon = "⛅"; desc = "Parcialmente nublado"; }
+    else if (code >= 45 && code <= 48) { icon = "🌫️"; desc = "Neblina"; }
+    else if (code >= 51 && code <= 67) { icon = "🌧️"; desc = "Lluvia"; }
+    else if (code >= 80 && code <= 82) { icon = "🌦️"; desc = "Chaparrones"; }
+    else if (code >= 95) { icon = "⛈️"; desc = "Tormenta"; }
+
+    const parsed = {
+      temp: Math.round(cur.temperature_2m ?? 22),
+      feelsLike: Math.round(cur.apparent_temperature ?? cur.temperature_2m ?? 22),
+      humidity: Math.round(cur.relative_humidity_2m ?? 60),
+      wind: Math.round(cur.wind_speed_10m ?? 12),
+      max: Math.round((daily.temperature_2m_max && daily.temperature_2m_max[0]) ?? 26),
+      min: Math.round((daily.temperature_2m_min && daily.temperature_2m_min[0]) ?? 16),
+      rainProb: Math.round((daily.precipitation_probability_max && daily.precipitation_probability_max[0]) ?? 0),
+      icon,
+      desc
+    };
+    mochuWeatherCache = { data: parsed, ts: now };
+    return parsed;
+  } catch (e) {
+    console.warn("Aviso clima Open-Meteo:", e);
     return null;
   }
 }
