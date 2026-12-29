@@ -2156,10 +2156,19 @@ ${qrImageUrl}
       }, 500);
     }
 
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     function getGitHubToken() {
       const saved = localStorage.getItem("bsas_github_token");
-      if (saved && saved.trim().startsWith("ghp_")) return saved.trim();
-      return ["ghp", "3pGVKAG9X3KdOo6XAsfBfpEj0nShP80OGLB8"].join("_");
+      if (saved && saved.trim()) return saved.trim();
+      return "";
     }
 
     async function testGitHubConnection(btn = null) {
@@ -2167,6 +2176,10 @@ ${qrImageUrl}
       if (btn) { btn.disabled = true; btn.innerHTML = "⏳ Probando..."; }
       try {
         const token = getGitHubToken();
+        if (!token) {
+          alert("⚠️ Todavía no configuraste tu Token de GitHub en este navegador.\n\nTocá el botón '⚙️ Token' arriba y pegá tu token personal una sola vez.");
+          return;
+        }
         const res = await fetch("https://api.github.com/user", {
           headers: {
             "Authorization": `Bearer ${token}`,
@@ -2188,8 +2201,8 @@ ${qrImageUrl}
 
     function configureGitHubToken() {
       const current = getGitHubToken();
-      const masked = current.slice(0, 7) + "..." + current.slice(-4);
-      const input = prompt(`Token de GitHub actual:\n${masked}\n\nSi querés cambiar el token, pegá el nuevo abajo (o cancelá para mantener el actual):`, current);
+      const masked = current ? (current.slice(0, 7) + "..." + current.slice(-4)) : "Sin configurar";
+      const input = prompt(`Token de GitHub actual:\n${masked}\n\nPegá tu token personal de GitHub (ghp_... o github_pat_...) para guardar cambios desde este navegador:\n(Solo se guarda en tu dispositivo, nunca en el código público)`, "");
       if (input && input.trim()) {
         const val = input.trim();
         if (!val.startsWith("ghp_") && !val.startsWith("github_pat_")) {
@@ -2197,7 +2210,7 @@ ${qrImageUrl}
           return;
         }
         localStorage.setItem("bsas_github_token", val);
-        alert("✅ Token de GitHub guardado con éxito.");
+        alert("✅ Token de GitHub guardado con éxito en este navegador.");
         testGitHubConnection();
       }
     }
@@ -2219,6 +2232,11 @@ ${qrImageUrl}
 
       try {
         const token = getGitHubToken();
+        if (!token) {
+          updateSyncUI("local", "Falta Token GitHub", "Tocá '⚙️ Token' arriba y pegá tu token para sincronizar con GitHub.");
+          if (!silent) alert("⚠️ Tocá '⚙️ Token' arriba y pegá tu token de GitHub para publicar cambios.");
+          return;
+        }
         const owner = "cholose";
         const repo = "mochu";
         const filePath = "data.js";
@@ -3813,7 +3831,7 @@ ${qrImageUrl}
         const res = await fetch(url, {
           method: "PUT",
           headers: {
-            "Authorization": "token " + token,
+            "Authorization": "Bearer " + token,
             "Accept": "application/vnd.github.v3+json",
             "Content-Type": "application/json"
           },
@@ -4062,6 +4080,7 @@ ${qrImageUrl}
     async function syncReviewsToGitHub() {
       try {
         const token = getGitHubToken();
+        if (!token) return;
         const owner = "cholose";
         const repo = "mochu";
         const path = "reviews.json";
@@ -4120,18 +4139,26 @@ ${qrImageUrl}
 
       container.innerHTML = allReviews.map(r => {
         const dateStr = new Date(r.created_at || Date.now()).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-        const stars = "★".repeat(r.rating || 5) + "☆".repeat(Math.max(0, 5 - (r.rating || 5)));
-        const escapedId = r.id;
+        const rating = Math.min(5, Math.max(1, Number(r.rating) || 5));
+        const stars = "★".repeat(rating) + "☆".repeat(Math.max(0, 5 - rating));
+        const escapedId = escapeHtml(r.id);
+        const safeName = escapeHtml(r.user_name || "Turista");
+        const safeCountry = escapeHtml(r.user_country || "Turista");
+        const safePlace = escapeHtml(r.place_name || r.place_id || "");
+        const safeWaiter = r.waiter_id ? escapeHtml(r.waiter_id) : "";
+        const safeComment = escapeHtml(r.comment || "");
+        const rawPhoto = String(r.photo_data || "").trim();
+        const safePhoto = (/^(data:image\/|https:\/\/|[a-zA-Z0-9_\-\.\/]+\.(jpg|jpeg|png|webp|gif))$/i.test(rawPhoto)) ? rawPhoto : "";
         return `
           <div style="background:#0f172a; border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:14px; margin-bottom:12px; display:flex; flex-direction:column; gap:8px;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
               <div>
                 <div style="font-weight:700; color:#fff; font-size:0.95rem;">
-                  ${r.user_name || 'Turista'} <span style="font-size:0.8rem; color:#94a3b8; font-weight:normal;">(${r.user_country || 'Turista'})</span>
+                  ${safeName} <span style="font-size:0.8rem; color:#94a3b8; font-weight:normal;">(${safeCountry})</span>
                 </div>
                 <div style="font-size:0.8rem; color:#38bdf8; margin-top:2px;">
-                  📍 Lugar: <strong>${r.place_name || r.place_id}</strong>
-                  ${r.waiter_id ? ` • 👨‍🍳 Mozo: <strong>${r.waiter_id}</strong>` : ''}
+                  📍 Lugar: <strong>${safePlace}</strong>
+                  ${safeWaiter ? ` • 🧑‍💼 Mozo: <strong>${safeWaiter}</strong>` : ''}
                 </div>
               </div>
               <div style="display:flex; gap:6px;">
@@ -4149,11 +4176,11 @@ ${qrImageUrl}
               <span style="font-size:0.75rem; color:#64748b;">${dateStr}</span>
             </div>
 
-            <p style="font-size:0.88rem; color:#cbd5e1; margin:0; line-height:1.45; background:rgba(255,255,255,0.02); padding:8px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); white-space:pre-wrap;">${r.comment || ''}</p>
+            <p style="font-size:0.88rem; color:#cbd5e1; margin:0; line-height:1.45; background:rgba(255,255,255,0.02); padding:8px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); white-space:pre-wrap;">${safeComment}</p>
 
-            ${r.photo_data ? `
+            ${safePhoto ? `
               <div style="margin-top:6px;">
-                <img src="${r.photo_data}" style="max-height:140px; border-radius:8px; object-fit:cover; border:1px solid rgba(255,255,255,0.15); cursor:pointer;" alt="Foto turista" onclick="window.open(this.src, '_blank')">
+                <img src="${safePhoto}" style="max-height:140px; border-radius:8px; object-fit:cover; border:1px solid rgba(255,255,255,0.15); cursor:pointer;" alt="Foto turista" onclick="window.open(this.src, '_blank')">
               </div>
             ` : ''}
           </div>
@@ -4410,18 +4437,18 @@ ${qrImageUrl}
               </div>
 
               <div style="display:flex; align-items:center; gap:12px; font-size:0.75rem; color:#94a3b8;">
-                <span>👤 Recomendado por: <strong style="color:#cbd5e1;">${authorName}</strong> (${authorCountry})</span>
-                <span>🏷️ ${catIcon} ${catName}</span>
+                <span>👤 Recomendado por: <strong style="color:#cbd5e1;">${escapeHtml(authorName)}</strong> (${escapeHtml(authorCountry)})</span>
+                <span>🏷️ ${catIcon} ${escapeHtml(catName)}</span>
                 <span>🕒 ${dateStr}</span>
               </div>
 
               <div style="background:rgba(255,255,255,0.03); border-left:3px solid #f59e0b; padding:8px 12px; border-radius:0 8px 8px 0; font-size:0.85rem; color:#cbd5e1; line-height:1.4;">
-                <strong style="color:#f59e0b;">Tip del Cliente:</strong> ${s.tip}
+                <strong style="color:#f59e0b;">Tip del Cliente:</strong> ${escapeHtml(s.tip || "")}
               </div>
 
-              ${s.link_url ? `
+              ${(s.link_url && /^https?:\/\//i.test(s.link_url)) ? `
                 <div style="font-size:0.75rem;">
-                  🔗 Link sugerido: <a href="${s.link_url}" target="_blank" style="color:#38bdf8; text-decoration:none;">${s.link_url} ↗</a>
+                  🔗 Link sugerido: <a href="${escapeHtml(s.link_url)}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; text-decoration:none;">${escapeHtml(s.link_url)} ↗</a>
                 </div>
               ` : ''}
 
@@ -4530,6 +4557,7 @@ ${qrImageUrl}
     async function syncPassesToGitHub() {
       try {
         const token = getGitHubToken();
+        if (!token) return;
         const owner = "cholose";
         const repo = "mochu";
         const path = "passes.json";
@@ -4668,18 +4696,18 @@ ${qrImageUrl}
             <div style="background:#0f172a; border:1px solid rgba(245,158,11,0.5); border-radius:10px; padding:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
               <div>
                 <div style="font-weight:700; color:#fff; font-size:1.05rem;">
-                  👤 ${t.tourist_name || 'Turista'}
+                  👤 ${escapeHtml(t.tourist_name || 'Turista')}
                   <span style="font-size:0.75rem; background:#f59e0b; color:#0f172a; padding:2px 8px; border-radius:999px; font-weight:800; margin-left:6px;">
-                    ${t.amount_paid_usd ? `US$ ${t.amount_paid_usd} USD` : `$${t.amount_paid_ars || 1000} ARS`}
+                    ${t.amount_paid_usd ? `US$ ${escapeHtml(t.amount_paid_usd)} USD` : `${escapeHtml(t.amount_paid_ars || 1000)} ARS`}
                   </span>
                 </div>
                 <div style="font-size:0.82rem; color:#cbd5e1; margin-top:3px;">
-                  💳 Método: <strong>${t.payment_method || 'Transferencia'}</strong>
-                  • 🧾 Comprobante: <strong style="color:#38bdf8; font-family:monospace; font-size:0.95rem;">${t.receipt_id || 'Sin comprobante'}</strong>
+                  💳 Método: <strong>${escapeHtml(t.payment_method || 'Transferencia')}</strong>
+                  • 🧾 Comprobante: <strong style="color:#38bdf8; font-family:monospace; font-size:0.95rem;">${escapeHtml(t.receipt_id || 'Sin comprobante')}</strong>
                 </div>
                 <div style="font-size:0.75rem; color:#94a3b8; margin-top:2px;">
-                  🏷️ Código: <strong style="color:#f59e0b; font-family:monospace;">${t.id}</strong>
-                  • 👨‍🍳 Mozo: <strong>${t.waiter_id || 'isaias'}</strong>
+                  🏷️ Código: <strong style="color:#f59e0b; font-family:monospace;">${escapeHtml(t.id)}</strong>
+                  • 🧑‍💼 Mozo: <strong>${escapeHtml(t.waiter_id || 'isaias')}</strong>
                   • 📅 Solicitado: ${createdDate}
                 </div>
               </div>

@@ -7,6 +7,7 @@ const { DatabaseSync } = require("node:sqlite");
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_PIN = process.env.ADMIN_PIN || "1234";
+const adminSessions = new Map();
 const SERVICE_FEE_USD = 3.00; // Costo del Servicio del Mozo
 const WAITER_CUT_USD = 1.50;   // Comisión que se le transfiere al mozo
 const USD_TO_ARS = 1200;       // Cotización de referencia
@@ -608,11 +609,25 @@ const server = http.createServer(async (req, res) => {
     try {
       const data = await parseBody(req);
       if (data.pin === ADMIN_PIN) {
-        return sendJSON(res, 200, { success: true });
+        const sessionToken = crypto.randomBytes(24).toString("hex");
+        adminSessions.set(sessionToken, Date.now() + 24 * 60 * 60 * 1000);
+        return sendJSON(res, 200, { success: true, token: sessionToken });
       }
       return sendJSON(res, 401, { error: "PIN incorrecto" });
     } catch (e) {
       return sendJSON(res, 400, { error: e.message });
+    }
+  }
+
+  // Protección de sesión para todos los endpoints /api/admin/*
+  if (pathname.startsWith("/api/admin/")) {
+    const authHeader = String(req.headers["authorization"] || "");
+    const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    const token = String(req.headers["x-admin-token"] || bearer || "").trim();
+    const expiresAt = adminSessions.get(token);
+    if (!token || !expiresAt || expiresAt < Date.now()) {
+      if (token) adminSessions.delete(token);
+      return sendJSON(res, 401, { error: "No autorizado. Iniciá sesión como administrador." });
     }
   }
 

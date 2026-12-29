@@ -400,57 +400,42 @@ function prevTourStep() {
 }
 
 // 2. Control de Estado VIP / Pase 21 Días con Terminal de Cobro Mercado Pago ($1.000 ARS)
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function getMochuSyncBaseUrl() {
+  const ep = (typeof getMochuAiEndpoint === "function" && getMochuAiEndpoint())
+    ? getMochuAiEndpoint()
+    : "https://mochu-ai.cholose99.workers.dev";
+  return ep.replace(/\/+$/, "");
+}
+
 async function savePassToGitHubCloud(pass) {
   try {
-    const token = getGitHubAuthToken();
-    const owner = "cholose";
-    const repo = "mochu";
-    const path = "passes.json";
+    const rawReceipt = String(pass.receipt_id || "").trim();
+    const maskedReceipt = rawReceipt.length > 4 ? "***" + rawReceipt.slice(-4) : rawReceipt;
+    const safePass = {
+      ...pass,
+      tourist_contact: "Protegido",
+      receipt_id: maskedReceipt
+    };
 
-    let currentList = [];
-    let sha = null;
-
-    try {
-      const getRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}?t=${Date.now()}`, {
-        headers: {
-          "Authorization": `Bearer ${token}`,
-          "Accept": "application/vnd.github.v3+json"
-        }
-      });
-      if (getRes.ok) {
-        const fileData = await getRes.json();
-        sha = fileData.sha;
-        const binaryStr = atob(fileData.content.replace(/\s/g, ''));
-        const bytes = Uint8Array.from(binaryStr, c => c.charCodeAt(0));
-        const decodedStr = new TextDecoder().decode(bytes);
-        currentList = JSON.parse(decodedStr);
-      }
-    } catch (e) {
-      console.warn("Aviso al consultar passes.json en GitHub:", e);
-    }
-
-    const updatedList = [pass, ...currentList.filter(p => p && p.id !== pass.id)];
-    const jsonString = JSON.stringify(updatedList, null, 2);
-    const utf8Bytes = new TextEncoder().encode(jsonString);
-    let binary = "";
-    utf8Bytes.forEach(b => binary += String.fromCharCode(b));
-    const newBase64 = btoa(binary);
-
-    await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, {
-      method: "PUT",
-      headers: {
-        "Authorization": `Bearer ${token}`,
-        "Accept": "application/vnd.github.v3+json",
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        message: `Solicitud de pase de ${pass.tourist_name} (${pass.status || 'pending'})`,
-        content: newBase64,
-        sha: sha || undefined
-      })
+    const res = await fetch(getMochuSyncBaseUrl() + "/save-pass", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pass: safePass })
     });
+    if (!res.ok) {
+      console.warn("Aviso guardando pase vía Mochu Worker:", res.status);
+    }
   } catch (err) {
-    console.warn("Aviso guardando pase en GitHub:", err);
+    console.warn("Aviso guardando pase en la nube:", err);
   }
 }
 
@@ -2689,61 +2674,22 @@ function clearReviewPhoto() {
 
 function getGitHubAuthToken() {
   const saved = localStorage.getItem("bsas_github_token");
-  if (saved && saved.trim().startsWith("ghp_")) return saved.trim();
-  return ["ghp", "3pGVKAG9X3KdOo6XAsfBfpEj0nShP80OGLB8"].join("_");
+  if (saved && saved.trim()) return saved.trim();
+  return "";
 }
 
 async function saveReviewToGitHubCloud(review, retryCount = 0) {
   try {
-    const token = getGitHubAuthToken();
-    const owner = "cholose";
-    const repo = "mochu";
-    const path = "reviews.json";
-
-    let currentList = [];
-    let sha = null;
-
-    try {
-      const getRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}?t=${Date.now()}`, {
-        headers: {
-          "Authorization": `Bearer ${token}`,
-          "Accept": "application/vnd.github.v3+json"
-        }
-      });
-      if (getRes.ok) {
-        const fileData = await getRes.json();
-        sha = fileData.sha;
-        const binaryStr = atob(fileData.content.replace(/\s/g, ''));
-        const bytes = Uint8Array.from(binaryStr, c => c.charCodeAt(0));
-        const decodedStr = new TextDecoder().decode(bytes);
-        currentList = JSON.parse(decodedStr);
-      }
-    } catch (e) {
-      console.warn("Aviso al consultar reviews.json en GitHub:", e);
-    }
-
-    const updatedList = [review, ...currentList.filter(r => r && r.id !== review.id)];
-    const jsonString = JSON.stringify(updatedList, null, 2);
-    const utf8Bytes = new TextEncoder().encode(jsonString);
-    let binary = "";
-    utf8Bytes.forEach(b => binary += String.fromCharCode(b));
-    const newBase64 = btoa(binary);
-
-    await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, {
-      method: "PUT",
-      headers: {
-        "Authorization": `Bearer ${token}`,
-        "Accept": "application/vnd.github.v3+json",
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        message: `Nueva reseña de ${review.user_name} en ${review.place_name || review.place_id}`,
-        content: newBase64,
-        sha: sha || undefined
-      })
+    const res = await fetch(getMochuSyncBaseUrl() + "/save-review", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ review })
     });
+    if (!res.ok) {
+      console.warn("Aviso guardando reseña vía Mochu Worker:", res.status);
+    }
   } catch (err) {
-    console.warn("Aviso guardando reseña en GitHub:", err);
+    console.warn("Aviso guardando reseña en la nube:", err);
   }
 }
 
@@ -2919,24 +2865,30 @@ async function loadPlaceReviews(placeId) {
 
   container.innerHTML = reviews.map(r => {
     const dateStr = new Date(r.created_at || Date.now()).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" });
-    const stars = "★".repeat(r.rating || 5) + "☆".repeat(Math.max(0, 5 - (r.rating || 5)));
+    const stars = "★".repeat(Math.min(5, Math.max(1, Number(r.rating) || 5))) + "☆".repeat(Math.max(0, 5 - Math.min(5, Math.max(1, Number(r.rating) || 5))));
+    const safeName = escapeHtml(r.user_name || "Turista");
+    const safeCountry = escapeHtml(r.user_country || "Turista");
+    const safeComment = escapeHtml(r.comment || "");
+    const safeWaiter = r.waiter_id ? escapeHtml(capitalize(r.waiter_id)) : "";
+    const rawPhoto = String(r.photo_data || "").trim();
+    const safePhoto = (/^(data:image\/|https:\/\/|[a-zA-Z0-9_\-\.\/]+\.(jpg|jpeg|png|webp|gif))$/i.test(rawPhoto)) ? rawPhoto : "";
     return `
       <div class="review-item-card">
         <div class="review-item-header">
           <div class="review-author">
-            <span>👤 ${r.user_name}</span>
-            <span style="font-size:0.75rem; color:#94a3b8; font-weight:normal;">(${r.user_country || 'Turista'})</span>
+            <span>👤 ${safeName}</span>
+            <span style="font-size:0.75rem; color:#94a3b8; font-weight:normal;">(${safeCountry})</span>
           </div>
           <div class="review-stars">${stars}</div>
         </div>
         <div class="review-date" style="margin-bottom:6px;">${dateStr}</div>
-        <p class="review-comment">${r.comment}</p>
-        ${r.photo_data ? `
-          <img src="${r.photo_data}" class="review-photo-thumb" alt="Foto de ${r.user_name}" style="cursor:zoom-in;" onclick="openPhotoLightbox(this.src, this.alt)">
+        <p class="review-comment">${safeComment}</p>
+        ${safePhoto ? `
+          <img src="${safePhoto}" class="review-photo-thumb" alt="Foto de ${safeName}" style="cursor:zoom-in;" onclick="openPhotoLightbox(this.src, this.alt)">
         ` : ''}
-        ${r.waiter_id ? `
+        ${safeWaiter ? `
           <div>
-            <span class="review-waiter-tag">🧑‍💼 Recomendado por mozo ${capitalize(r.waiter_id)}</span>
+            <span class="review-waiter-tag">🧑‍💼 Recomendado por mozo ${safeWaiter}</span>
           </div>
         ` : ''}
       </div>
@@ -3771,11 +3723,12 @@ function appendAiChatMessage(sender, htmlContent) {
   const chatBody = document.getElementById("ai-chat-body");
   if (!chatBody) return;
 
+  const safeBody = sender === "user" ? escapeHtml(htmlContent) : htmlContent;
   const msgDiv = document.createElement("div");
   msgDiv.className = `ai-msg ${sender}`;
   msgDiv.innerHTML = `
     <div class="ai-avatar">${sender === 'user' ? '👤' : '🤖'}</div>
-    <div class="ai-bubble">${htmlContent}</div>
+    <div class="ai-bubble">${safeBody}</div>
   `;
   chatBody.appendChild(msgDiv);
   chatBody.scrollTop = chatBody.scrollHeight;

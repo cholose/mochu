@@ -187,6 +187,15 @@ async function removeAlbumPhoto(id) {
   renderAlbumGrid();
 }
 
+function escapeAlbumHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function renderAlbumGrid() {
   const grid = document.getElementById("album-photos-grid");
   const countBadge = document.getElementById("album-count-badge");
@@ -211,16 +220,21 @@ function renderAlbumGrid() {
     return;
   }
 
-  grid.innerHTML = mochuAlbumPhotos.map(p => `
+  grid.innerHTML = mochuAlbumPhotos.map(p => {
+    const safeTitle = escapeAlbumHtml(p.title);
+    const safeDate = escapeAlbumHtml(p.dateStr || "");
+    const safeId = escapeAlbumHtml(p.id);
+    return `
     <div class="album-thumb-card">
-      <img src="${p.dataUrl}" alt="${p.title}" loading="lazy">
-      <button type="button" class="album-thumb-del" onclick="removeAlbumPhoto('${p.id}')" title="Quitar foto">✕</button>
+      <img src="${p.dataUrl}" alt="${safeTitle}" loading="lazy">
+      <button type="button" class="album-thumb-del" onclick="removeAlbumPhoto('${safeId}')" title="Quitar foto">✕</button>
       <div class="album-thumb-caption">
-        <span>📍 ${p.title}</span>
-        <small>${p.dateStr || ""}</small>
+        <span>📍 ${safeTitle}</span>
+        <small>${safeDate}</small>
       </div>
     </div>
-  `).join("");
+  `;
+  }).join("");
 }
 
 // -------------------- 4. MÚSICA INSTRUMENTAL EN VIVO (WEB AUDIO API) --------------------
